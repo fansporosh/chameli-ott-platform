@@ -17,6 +17,8 @@ import MoviesPage from './pages/MoviesPage';
 import SeriesPage from './pages/SeriesPage';
 import GenresPage from './pages/GenresPage';
 import PlansPage from './pages/PlansPage';
+import CheckoutPage from './pages/CheckoutPage';
+import PaymentPage from './pages/PaymentPage';
 import ProfilePage from './pages/ProfilePage';
 import WatchlistPage from './pages/WatchlistPage';
 import WatchPage from './pages/WatchPage';
@@ -43,6 +45,7 @@ import AdminDemo from './pages/admin/AdminDemo';
 import AdminLiveTV from './pages/admin/AdminLiveTV';
 import AdminGenres from './pages/admin/AdminGenres';
 import AdminUsers from './pages/admin/AdminUsers';
+import AdminPayments from './pages/admin/AdminPayments';
 import AdminSettings from './pages/admin/AdminSettings';
 import AdminLegalPages from './pages/admin/AdminLegalPages';
 
@@ -90,6 +93,8 @@ function App() {
                 <Route path="/category/:slug" element={<MoviesPage />} />
                 <Route path="/artist/:slug" element={<ArtistPage />} />
                 <Route path="/plans" element={<PlansPage />} />
+                <Route path="/checkout/:plan" element={<CheckoutPage />} />
+                <Route path="/payment/:id" element={<PaymentPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/watchlist" element={<WatchlistPage />} />
                 <Route path="/watch/:slug" element={<WatchPage />} />
@@ -108,6 +113,7 @@ function App() {
                 <Route path="live-tv" element={<AdminLiveTV />} />
                 <Route path="genres" element={<AdminGenres />} />
                 <Route path="users" element={<AdminUsers />} />
+                <Route path="payments" element={<AdminPayments />} />
                 <Route path="legal" element={<AdminLegalPages />} />
                 <Route path="settings" element={<AdminSettings />} />
               </Route>

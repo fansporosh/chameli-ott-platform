@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate, Navigate } from 'react-router-dom';
-import { LayoutDashboard, Film, Radio, Tag, Users, Settings, LogOut, Menu, X, Shield, ExternalLink, FileText, Sparkles, Drama } from 'lucide-react';
+import { LayoutDashboard, Film, Radio, Tag, Users, Settings, LogOut, Menu, X, Shield, ExternalLink, FileText, Sparkles, Drama, CreditCard } from 'lucide-react';
 import { useAdmin } from '../../hooks/useAdmin';
 
 const NAV = [
@@ -11,6 +11,7 @@ const NAV = [
   { path: '/admin/live-tv', icon: Radio, label: 'লাইভ টিভি' },
   { path: '/admin/genres', icon: Tag, label: 'জেনরে' },
   { path: '/admin/users', icon: Users, label: 'ব্যবহারকারী' },
+  { path: '/admin/payments', icon: CreditCard, label: 'পেমেন্ট' },
   { path: '/admin/legal', icon: FileText, label: 'আইনি পেজ' },
   { path: '/admin/settings', icon: Settings, label: 'সেটিংস' },
 ];

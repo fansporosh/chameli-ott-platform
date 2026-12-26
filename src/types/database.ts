@@ -175,3 +175,19 @@ export interface ContentCategory {
   image_url: string | null;
   sort_order: number;
 }
+
+export interface Payment {
+  id: string;
+  user_id: string | null;
+  provider: 'eps' | 'wallet';
+  mode: 'sandbox' | 'live' | null;
+  plan_slug: string;
+  billing: 'monthly' | 'yearly';
+  amount: number;
+  status: 'pending' | 'paid' | 'failed' | 'cancelled' | 'review';
+  merchant_transaction_id: string | null;
+  gateway_transaction_id: string | null;
+  payment_method: string | null;
+  created_at: string;
+  paid_at: string | null;
+}
