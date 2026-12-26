@@ -46,6 +46,10 @@ void main() {
       expect(await repo.search('a,b)("%_\\'), isEmpty);
       final series = (await repo.section(Section.series)).first;
       expect((await repo.details(series)).seasons, isNotEmpty);
+      final credited = [for (final c in await repo.recent()) ...(await repo.details(c)).people]
+          .where((p) => p.person.id != null)
+          .firstOrNull;
+      if (credited != null) expect(await repo.works(credited.person.id!), isNotEmpty);
       await repo.countView(series.id);
       final locked = trending.firstWhere((c) => c.isPremium);
       expect(await repo.source(locked, null), isA<PlayLocked>());

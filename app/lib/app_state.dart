@@ -45,6 +45,9 @@ class AppState extends ChangeNotifier {
   String? episodeDescription(Episode e) =>
       _bangla ? e.description : e.descriptionEn ?? e.description;
 
+  String personName(Person p) => _bangla ? p.name : p.nameEn ?? p.name;
+  String? personBio(Person p) => _bangla ? p.bio : p.bioEn ?? p.bio;
+
   String minutes(int total) {
     final (h, m) = (total ~/ 60, total % 60);
     return [

@@ -41,6 +41,19 @@ const _types = {
   'reels': ('রিলস', 'Reels'),
 };
 
+const _jobs = {
+  'actor': ('অভিনয়শিল্পী', 'Actor'),
+  'voice': ('কণ্ঠ অভিনয়', 'Voice actor'),
+  'host': ('উপস্থাপক', 'Host'),
+  'narrator': ('ধারাভাষ্য', 'Narrator'),
+  'singer': ('কণ্ঠশিল্পী', 'Singer'),
+  'composer': ('সুরকার', 'Composer'),
+  'director': ('পরিচালক', 'Director'),
+  'writer': ('চিত্রনাট্যকার', 'Writer'),
+  'cinematographer': ('চিত্রগ্রাহক', 'Cinematographer'),
+  'producer': ('প্রযোজক', 'Producer'),
+};
+
 extension Labels on AppState {
   String genreName(Genre g) => t(_bn[g.slug] ?? g.name, g.name);
   String planText(String text) => t(_bn[text] ?? text, text);
@@ -48,4 +61,18 @@ extension Labels on AppState {
     final label = _types[type];
     return label == null ? type : t(label.$1, label.$2);
   }
+
+  String jobName(String job) {
+    final label = _jobs[job];
+    return label == null ? job : t(label.$1, label.$2);
+  }
+
+  /// What someone did on one title, such as "Director, as Nila".
+  String creditText(List<Credit> credits) => [
+    for (final c in credits)
+      if (c.character case final character?)
+        t('$character চরিত্রে', 'as ${c.characterEn ?? character}')
+      else
+        jobName(c.job),
+  ].join(', ');
 }

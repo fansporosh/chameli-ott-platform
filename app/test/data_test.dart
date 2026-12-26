@@ -36,6 +36,33 @@ void main() {
     expect(app.minutes(124), '২ ঘ. ৪ মি.');
   });
 
+  test('credits are grouped by person, with old directors only when missing', () {
+    final nila = {'id': 'n', 'name': 'Nila'};
+    final people = creditedPeople(
+      [
+        {'cast_members': nila, 'job': 'director', 'sort_order': 3},
+        {
+          'cast_members': {'id': 'r', 'name': 'Raju'},
+          'character_name': 'Majhi',
+          'sort_order': 1,
+        },
+        {'cast_members': nila, 'job': 'writer', 'sort_order': 4},
+      ],
+      [
+        {
+          'directors': {'name': 'Nila'},
+        },
+        {
+          'directors': {'name': 'Old director'},
+        },
+      ],
+    );
+    expect(people.map((p) => p.person.name), ['Raju', 'Nila', 'Old director']);
+    expect(people[0].credits.single.job, 'actor', reason: 'older servers have no job');
+    expect(people[1].credits.map((c) => c.job), ['director', 'writer']);
+    expect(people[2].person.id, isNull);
+  });
+
   test('search text is quoted for the filter', () {
     expect(searchPattern(' a,b(c) '), '"%a,b(c)%"');
     expect(searchPattern('50%'), r'"%50\\%%"');

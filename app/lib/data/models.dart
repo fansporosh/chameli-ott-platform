@@ -112,23 +112,92 @@ class Season {
   final List<Episode> episodes;
 }
 
+/// One thing someone did on a title.
+class Credit {
+  const Credit({this.job = 'actor', this.character, this.characterEn});
+
+  /// `job` is missing on servers without migration 013, where every row is an actor.
+  Credit.fromJson(Json j)
+    : this(
+        job: _text(j['job']) ?? 'actor',
+        character: _text(j['character_name']),
+        characterEn: _text(j['character_name_en']),
+      );
+  final String job;
+  final String? character, characterEn;
+}
+
 class Person {
-  const Person({required this.name, this.imageUrl, this.character});
+  const Person({this.id, required this.name, this.nameEn, this.imageUrl, this.bio, this.bioEn});
+  Person.fromJson(Json j)
+    : this(
+        id: j['id'],
+        name: j['name'],
+        nameEn: _text(j['name_en']),
+        imageUrl: _text(j['image_url']),
+        bio: _text(j['bio']),
+        bioEn: _text(j['bio_en']),
+      );
+
+  /// Null for a director from the old table, who has no page.
+  final String? id;
   final String name;
-  final String? imageUrl, character;
+  final String? nameEn, imageUrl, bio, bioEn;
+}
+
+typedef CreditedPerson = ({Person person, List<Credit> credits});
+typedef Work = ({Content content, List<Credit> credits});
+
+/// Everyone on a title in the admin's order, one entry per person. [directors]
+/// are the rows of the old table; those already credited are skipped.
+List<CreditedPerson> creditedPeople(List<Json> cast, List<Json> directors) {
+  final people = <String, CreditedPerson>{};
+  int order(Json r) => _int(r['sort_order']) ?? 0;
+  for (final r in [...cast]..sort((a, b) => order(a).compareTo(order(b)))) {
+    if (r['cast_members'] case final Json p) {
+      people
+          .putIfAbsent(p['id'], () => (person: Person.fromJson(p), credits: []))
+          .credits
+          .add(Credit.fromJson(r));
+    }
+  }
+  final names = {for (final p in people.values) p.person.name};
+  return [
+    ...people.values,
+    for (final r in directors)
+      if (r['directors'] case final Json p when names.add(p['name']))
+        (
+          person: Person(name: p['name'], imageUrl: _text(p['image_url'])),
+          credits: const [Credit(job: 'director')],
+        ),
+  ];
+}
+
+/// Everything someone worked on, newest first, one entry per title.
+List<Work> worksOf(List<Json> credits) {
+  final works = <String, Work>{};
+  for (final r in credits) {
+    if (r['content'] case final Json c) {
+      works
+          .putIfAbsent(c['id'], () => (content: Content.fromJson(c), credits: []))
+          .credits
+          .add(Credit.fromJson(r));
+    }
+  }
+  return works.values.toList()
+    ..sort((a, b) => (b.content.releaseYear ?? 0).compareTo(a.content.releaseYear ?? 0));
 }
 
 class ContentDetails {
   const ContentDetails({
     required this.content,
     this.seasons = const [],
-    this.cast = const [],
-    this.directors = const [],
+    this.people = const [],
     this.similar = const [],
   });
   final Content content;
   final List<Season> seasons;
-  final List<Person> cast, directors;
+  final List<CreditedPerson> people;
   final List<Content> similar;
 }
 

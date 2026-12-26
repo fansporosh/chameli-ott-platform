@@ -69,7 +69,16 @@ class FakeRepository implements Repository {
     [Channel(id: 'ch', name: 'Channel', nameBn: 'চ্যানেল', categoryId: 'n')],
   );
   @override
-  Future<ContentDetails> details(Content content) async => ContentDetails(content: content);
+  Future<ContentDetails> details(Content content) async => ContentDetails(
+    content: content,
+    people: const [
+      (person: Person(id: 'p', name: 'Artist'), credits: [Credit(job: 'director')]),
+    ],
+  );
+  @override
+  Future<List<Work>> works(String personId) async => [
+    (content: free, credits: const [Credit(character: 'Nila')]),
+  ];
   @override
   Future<List<Plan>> plans() async => [];
   @override

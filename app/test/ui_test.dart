@@ -116,6 +116,16 @@ void main() {
       expect(focusedLabel(), 'এখনই দেখুন');
     });
 
+    testWidgets('an artist opens from a title and leads to their work', (tester) async {
+      await open(tester, tv: true);
+      await press(tester, LogicalKeyboardKey.select);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedLabel(), 'Artist, পরিচালক');
+      await press(tester, LogicalKeyboardKey.select);
+      expect(find.text('Nila চরিত্রে'), findsOneWidget);
+      expect(focusedLabel(), 'Free film');
+    });
+
     testWidgets('down leaves the search field', (tester) async {
       await open(tester, tv: true);
       await press(tester, LogicalKeyboardKey.arrowLeft);

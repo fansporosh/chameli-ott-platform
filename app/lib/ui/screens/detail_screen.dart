@@ -6,6 +6,7 @@ import '../../player/watch_screen.dart';
 import '../cards.dart';
 import '../common.dart';
 import '../theme.dart';
+import 'artist_screen.dart';
 import 'auth_screen.dart';
 
 class DetailScreen extends StatefulWidget {
@@ -250,18 +251,14 @@ class _DetailScreenState extends State<DetailScreen> {
             ),
           ),
       ],
-      if (d.directors.isNotEmpty || d.cast.isNotEmpty) ...[
-        title(app.t('শিল্পী ও নির্মাতা', 'Cast and crew')),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: pad),
-          child: Wrap(
-            spacing: 22,
-            runSpacing: 12,
-            children: [
-              for (final p in d.directors) _PersonChip(p, app.t('পরিচালক', 'Director')),
-              for (final p in d.cast) _PersonChip(p, p.character),
-            ],
-          ),
+      if (d.people.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        CardRow(
+          title: app.t('শিল্পী ও নির্মাতা', 'Cast and crew'),
+          count: d.people.length,
+          itemWidth: 108,
+          itemHeight: 135 + cardTextHeight(context),
+          itemBuilder: (i, node, align) => PersonCard(d.people[i], focusNode: node),
         ),
       ],
       if (d.similar.isNotEmpty) ...[
@@ -393,31 +390,4 @@ class _EpisodeTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _PersonChip extends StatelessWidget {
-  const _PersonChip(this.person, this.role);
-  final Person person;
-  final String? role;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 10,
-    children: [
-      ClipOval(
-        child: SizedBox.square(
-          dimension: 42,
-          child: Art(url: person.imageUrl, title: person.name, showTitle: false),
-        ),
-      ),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(person.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-          if (role != null) Text(role!, style: const TextStyle(color: C.muted, fontSize: 13)),
-        ],
-      ),
-    ],
-  );
 }

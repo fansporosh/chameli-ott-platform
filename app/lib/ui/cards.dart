@@ -28,6 +28,7 @@ class ContentCard extends StatelessWidget {
     this.onTap,
     this.rank,
     this.progress,
+    this.note,
     this.focusNode,
     this.onFocused,
     this.verticalAlignment = .5,
@@ -37,6 +38,9 @@ class ContentCard extends StatelessWidget {
   final VoidCallback? onTap;
   final int? rank;
   final double? progress;
+
+  /// Replaces the kind and year under the title.
+  final String? note;
   final FocusNode? focusNode;
   final VoidCallback? onFocused;
   final double verticalAlignment;
@@ -88,10 +92,11 @@ class ContentCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      [
-                        app.typeName(content.type),
-                        if (content.releaseYear != null) app.n(content.releaseYear!),
-                      ].join('   '),
+                      note ??
+                          [
+                            app.typeName(content.type),
+                            if (content.releaseYear != null) app.n(content.releaseYear!),
+                          ].join('   '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 14, height: 1.3, color: C.muted),
@@ -370,7 +375,10 @@ class _CardRowState extends State<CardRow> {
 
 /// Grid of titles that fits its columns to the screen.
 class ContentGrid extends StatelessWidget {
-  const ContentGrid({super.key, required this.items, this.header, this.empty});
+  const ContentGrid({super.key, required this.items, this.header, this.empty, this.noteOf});
+
+  /// Text under a title in place of its kind and year.
+  final String Function(Content content)? noteOf;
   final List<Content> items;
   final Widget? header;
   final Widget? empty;
@@ -400,7 +408,8 @@ class ContentGrid extends StatelessWidget {
                     mainAxisExtent: width * 9 / 16 + cardTextHeight(context),
                   ),
                   itemCount: items.length,
-                  itemBuilder: (_, i) => ContentCard(content: items[i]),
+                  itemBuilder: (_, i) =>
+                      ContentCard(content: items[i], note: noteOf?.call(items[i])),
                 );
               },
             ),

@@ -35,6 +35,7 @@ abstract class Repository {
   Future<List<Category>> categories();
   Future<LiveTv> liveTv();
   Future<ContentDetails> details(Content content);
+  Future<List<Work>> works(String personId);
   Future<List<Plan>> plans();
   Future<LegalPage?> legalPage(String type);
 
@@ -227,7 +228,7 @@ class SupabaseRepository implements Repository {
     final id = content.id;
     final genreId = content.genre?.id;
     final (cast, directors, seasons, similar) = await (
-      _db.from('content_cast').select('character_name, cast_members(*)').eq('content_id', id),
+      _db.from('content_cast').select('*, cast_members(*)').eq('content_id', id),
       _db.from('content_directors').select('directors(*)').eq('content_id', id),
       _db
           .from('seasons')
@@ -240,21 +241,18 @@ class SupabaseRepository implements Repository {
     ).wait;
     return ContentDetails(
       content: content,
-      cast: [
-        for (final r in cast)
-          if (r['cast_members'] case final Json p)
-            Person(name: p['name'], imageUrl: p['image_url'], character: r['character_name']),
-      ],
-      directors: [
-        for (final r in directors)
-          if (r['directors'] case final Json p) Person(name: p['name'], imageUrl: p['image_url']),
-      ],
+      people: creditedPeople(cast, directors),
       seasons: [for (final r in seasons) Season.fromJson(r)]
           .where((s) => s.episodes.isNotEmpty)
           .toList(),
       similar: _contents(similar),
     );
   }
+
+  @override
+  Future<List<Work>> works(String personId) async => worksOf(
+    await _db.from('content_cast').select('*, content($_fields)').eq('cast_id', personId),
+  );
 
   @override
   Future<List<Plan>> plans() async => [
