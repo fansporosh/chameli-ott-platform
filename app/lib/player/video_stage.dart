@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app_state.dart';
+import '../config.dart';
 import '../ui/common.dart';
 import '../ui/theme.dart';
 
@@ -69,7 +70,7 @@ class _VideoStageState extends State<VideoStage> with WidgetsBindingObserver {
 
   Future<void> _open() async {
     final video = VideoPlayerController.networkUrl(
-      Uri.parse(widget.url),
+      Uri.parse(Config.reachable(widget.url)),
       formatHint: widget.url.contains('.m3u8') ? VideoFormat.hls : null,
     );
     _video = video;

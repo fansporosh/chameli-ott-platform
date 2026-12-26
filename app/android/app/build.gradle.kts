@@ -1,7 +1,15 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Plain http is allowed only when the app is built for a server on the local
+// network. Builds for an https server, such as the store release, refuse it.
+val localServer = (findProperty("dart-defines") as String? ?: "").split(",").any {
+    String(Base64.getDecoder().decode(it)).startsWith("SUPABASE_URL=http://")
 }
 
 android {
@@ -27,6 +35,7 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["cleartext"] = localServer
     }
 
     buildTypes {

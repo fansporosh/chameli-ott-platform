@@ -14,6 +14,21 @@ void main() {
     expect(Config.resolveUrl('https://y.com/a.png', site: ''), 'https://y.com/a.png');
     expect(Config.resolveUrl('/a.png', site: ''), isNull);
     expect(Config.resolveUrl('  '), isNull);
+    const lan = 'http://192.168.0.5:5173';
+    expect(Config.resolveUrl('http://localhost:5173/a.webp', site: lan), '$lan/a.webp');
+    expect(
+      Config.reachable(
+        'http://127.0.0.1:54321/storage/v1/v.mp4?t=1',
+        site: lan,
+        api: 'http://192.168.0.5:54321',
+      ),
+      'http://192.168.0.5:54321/storage/v1/v.mp4?t=1',
+    );
+    expect(Config.reachable('https://y.com/v.mp4', site: lan), 'https://y.com/v.mp4');
+    expect(Config.parseServer(' 192.168.0.5:5180/ '), 'http://192.168.0.5:5180');
+    expect(Config.parseServer('https://x.com'), 'https://x.com');
+    expect(Config.parseServer(''), isNull);
+    expect(Config.parseServer('my computer'), isNull);
   });
 
   test('English texts fall back to the Bangla ones', () {

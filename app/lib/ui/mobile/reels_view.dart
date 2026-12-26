@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../app_state.dart';
+import '../../config.dart';
 import '../../data/models.dart';
 import '../../data/sections.dart';
 import '../cards.dart';
@@ -83,7 +84,7 @@ class _ReelState extends State<_Reel> {
     try {
       final source = await AppScope.read(context).repo.source(widget.content, null);
       if (!mounted || source is! PlayReady) return;
-      video = VideoPlayerController.networkUrl(Uri.parse(source.url));
+      video = VideoPlayerController.networkUrl(Uri.parse(Config.reachable(source.url)));
       await video.initialize();
       await video.setLooping(true);
       if (!mounted) {

@@ -23,11 +23,26 @@ Future<void> main() async {
     runApp(const SetupNeeded());
     return;
   }
-  await Supabase.initialize(url: Config.supabaseUrl, publishableKey: Config.supabaseAnonKey);
+  await start();
+}
+
+Future<void> start() async {
   final (isTv, prefs) = await (detectTv(), SharedPreferences.getInstance()).wait;
+  if (Config.isLocal) Config.server = prefs.getString('server');
+  await Supabase.initialize(url: Config.supabaseUrl, publishableKey: Config.supabaseAnonKey);
   runApp(
     ChameliApp(
-      state: AppState(repo: SupabaseRepository(Supabase.instance.client), isTv: isTv, prefs: prefs),
+      key: UniqueKey(),
+      state: AppState(
+        repo: SupabaseRepository(Supabase.instance.client),
+        isTv: isTv,
+        prefs: prefs,
+        onServerChanged: (address) async {
+          await prefs.setString('server', address);
+          await Supabase.instance.dispose();
+          await start();
+        },
+      ),
     ),
   );
 }

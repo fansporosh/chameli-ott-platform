@@ -9,13 +9,21 @@ import 'data/repository.dart';
 const _bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 
 class AppState extends ChangeNotifier {
-  AppState({required this.repo, required this.isTv, bool bangla = true, this._prefs})
-    : _bangla = _prefs?.getBool('bangla') ?? bangla {
+  AppState({
+    required this.repo,
+    required this.isTv,
+    bool bangla = true,
+    this._prefs,
+    this.onServerChanged,
+  }) : _bangla = _prefs?.getBool('bangla') ?? bangla {
     _userSub = repo.userChanges.listen((_) => _loadAccount(), onError: (_) {});
     _loadAccount();
   }
 
   final Repository repo;
+
+  /// Saves another server address and restarts the app on it.
+  final Future<void> Function(String address)? onServerChanged;
 
   /// True on Android TV, where the app is driven by a remote.
   final bool isTv;

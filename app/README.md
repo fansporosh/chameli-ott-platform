@@ -22,6 +22,8 @@ flutter build appbundle --dart-define-from-file=env.json  # Play Store
 flutter build ipa --dart-define-from-file=env.json        # iOS, needs a Mac
 ```
 
+To try the app against a server on your own network, use that computer's address, such as `http://192.168.0.5:54321` and `http://192.168.0.5:5173`. Only such a build allows plain http and has a "Server address" page under Account, for when the computer's address changes. An address entered there is used for both Supabase and the site.
+
 Before a store release:
 
 - Release builds are signed with the debug key. Add a signing config in `android/app/build.gradle.kts`.

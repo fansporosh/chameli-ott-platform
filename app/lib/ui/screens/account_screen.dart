@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_state.dart';
+import '../../config.dart';
 import '../../data/models.dart';
 import '../cards.dart';
 import '../common.dart';
@@ -122,6 +123,12 @@ class AccountView extends StatelessWidget {
                 Icons.description_outlined,
                 app.t(bn, en),
                 () => push(context, LegalScreen(type: type, title: app.t(bn, en))),
+              ),
+            if (Config.isLocal)
+              _Item(
+                Icons.dns_outlined,
+                app.t('সার্ভারের ঠিকানা', 'Server address'),
+                () => push(context, const ServerScreen()),
               ),
             if (user != null)
               _Item(Icons.logout, app.t('সাইন আউট', 'Sign out'), () async {
@@ -308,6 +315,80 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               const SizedBox(height: 20),
               Btn(
                 label: _busy ? app.t('সেভ হচ্ছে…', 'Saving…') : app.t('সেভ করুন', 'Save'),
+                style: BtnStyle.primary,
+                expand: true,
+                onTap: _save,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Changes which computer on the wifi the app reads from.
+class ServerScreen extends StatefulWidget {
+  const ServerScreen({super.key});
+
+  @override
+  State<ServerScreen> createState() => _ServerScreenState();
+}
+
+class _ServerScreenState extends State<ServerScreen> {
+  final _address = TextEditingController(text: Config.supabaseUrl);
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _address.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_busy) return;
+    final app = AppScope.read(context);
+    final address = Config.parseServer(_address.text);
+    if (address == null) {
+      toast(context, app.t('ঠিকানাটি ঠিক নয়।', 'That address is not valid.'));
+      return;
+    }
+    setState(() => _busy = true);
+    await app.onServerChanged?.call(address);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    return PageFrame(
+      title: app.t('সার্ভারের ঠিকানা', 'Server address'),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(
+                app.t(
+                  'যে কম্পিউটারে Chameli চলছে, একই ওয়াইফাইয়ে তার ঠিকানা লিখুন।',
+                  'Enter the address of the computer running Chameli on this wifi.',
+                ),
+                style: const TextStyle(color: C.soft, fontSize: 16, height: 1.5),
+              ),
+              const SizedBox(height: 16),
+              RemoteField(
+                child: TextField(
+                  controller: _address,
+                  autofocus: app.isTv,
+                  autocorrect: false,
+                  keyboardType: TextInputType.url,
+                  decoration: InputDecoration(labelText: app.t('ঠিকানা', 'Address')),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Btn(
+                label: app.t('সেভ করুন', 'Save'),
                 style: BtnStyle.primary,
                 expand: true,
                 onTap: _save,

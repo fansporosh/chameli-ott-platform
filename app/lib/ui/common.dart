@@ -421,7 +421,10 @@ class Loader<T> extends StatefulWidget {
 }
 
 class _LoaderState<T> extends State<Loader<T>> {
-  late Future<T> _future = widget.load();
+  late Future<T> _future = _load();
+
+  /// An address nobody answers at would otherwise keep the spinner for minutes.
+  Future<T> _load() => widget.load().timeout(const Duration(seconds: 25));
 
   @override
   void initState() {
@@ -444,7 +447,7 @@ class _LoaderState<T> extends State<Loader<T>> {
   }
 
   Future<void> _reload() async {
-    final next = widget.load();
+    final next = _load();
     setState(() => _future = next);
     _focusWhenDone(next);
     try {
@@ -479,10 +482,15 @@ class LoadError extends StatelessWidget {
     return Message(
       icon: Icons.cloud_off_outlined,
       title: app.t('লোড করা যায়নি', 'Could not load this'),
-      body: app.t(
-        'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
-        'Check your internet connection and try again.',
-      ),
+      body: Config.isLocal
+          ? app.t(
+              'কম্পিউটার চালু আছে আর একই ওয়াইফাইয়ে আছে কি না দেখুন। কম্পিউটারের ঠিকানা বদলে গেলে অ্যাকাউন্টের “সার্ভারের ঠিকানা” থেকে নতুনটি লিখুন।',
+              'Check that the computer is on and on the same wifi. If its address has changed, enter the new one under Account, “Server address”.',
+            )
+          : app.t(
+              'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
+              'Check your internet connection and try again.',
+            ),
       action: Btn(
         label: app.t('আবার চেষ্টা করুন', 'Try again'),
         icon: Icons.refresh,
