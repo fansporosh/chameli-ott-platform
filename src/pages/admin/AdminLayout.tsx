@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate, Navigate } from 'react-router-dom';
-import { LayoutDashboard, Film, Radio, Tag, Users, Settings, LogOut, Menu, X, Shield, ExternalLink, FileText, Sparkles, Drama } from 'lucide-react';
+import { LayoutDashboard, Film, Radio, Tag, Users, Settings, LogOut, Menu, X, LayoutGrid, ExternalLink, FileText, Sparkles, Drama } from 'lucide-react';
 import { useAdmin } from '../../hooks/useAdmin';
 import Logo from '../../components/Logo';
 
@@ -10,6 +10,7 @@ const NAV = [
   { path: '/admin/artists', icon: Drama, label: 'শিল্পী' },
   { path: '/admin/demo', icon: Sparkles, label: 'ডেমো কন্টেন্ট' },
   { path: '/admin/live-tv', icon: Radio, label: 'লাইভ টিভি' },
+  { path: '/admin/categories', icon: LayoutGrid, label: 'ক্যাটাগরি' },
   { path: '/admin/genres', icon: Tag, label: 'জেনরে' },
   { path: '/admin/users', icon: Users, label: 'ব্যবহারকারী' },
   { path: '/admin/legal', icon: FileText, label: 'আইনি পেজ' },
@@ -33,7 +34,7 @@ export default function AdminLayout() {
       )}
 
       {/* Sidebar */}
-      <aside className={`fixed top-0 left-0 h-full w-64 bg-surface-900 border-r border-surface-800 z-50 flex flex-col transition-transform duration-300 lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:static lg:flex`}>
+      <aside className={`fixed top-0 left-0 h-full w-64 bg-surface-900 border-r border-surface-800 z-50 flex flex-col transition-transform duration-300 lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:sticky lg:h-screen lg:flex-shrink-0`}>
         {/* Logo */}
         <div className="flex items-center justify-between px-4 py-4 border-b border-surface-800">
           <div className="flex items-center gap-2.5">

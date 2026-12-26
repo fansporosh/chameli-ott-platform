@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import type Hls from 'hls.js';
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, RotateCw, Settings, PictureInPicture } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
+import { useWatchReport } from '../hooks/useWatchReport';
 
 interface VideoPlayerProps {
   src?: string;
@@ -51,21 +52,27 @@ function toGoogleDriveEmbed(url: string) {
 export default function VideoPlayer(props: VideoPlayerProps) {
   const { src = DEFAULT_SRC, title, onStart } = props;
   if (isGoogleDriveUrl(src)) {
-    return (
-      <div className="relative w-full aspect-video bg-black overflow-hidden">
-        <iframe
-          src={toGoogleDriveEmbed(src)}
-          className="w-full h-full"
-          allow="autoplay; fullscreen"
-          allowFullScreen
-          frameBorder="0"
-          title={title}
-          onLoad={onStart}
-        />
-      </div>
-    );
+    return <DrivePlayer src={src} title={title} onStart={onStart} />;
   }
   return <NativePlayer {...props} src={src} />;
+}
+
+function DrivePlayer({ src, title, onStart }: { src: string; title: string; onStart?: () => void }) {
+  // The embed does not say whether it is playing, so an open player counts as watching
+  useWatchReport(true);
+  return (
+    <div className="relative w-full aspect-video bg-black overflow-hidden">
+      <iframe
+        src={toGoogleDriveEmbed(src)}
+        className="w-full h-full"
+        allow="autoplay; fullscreen"
+        allowFullScreen
+        frameBorder="0"
+        title={title}
+        onLoad={onStart}
+      />
+    </div>
+  );
 }
 
 function NativePlayer({
@@ -88,6 +95,7 @@ function NativePlayer({
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const [playing, setPlaying] = useState(false);
+  useWatchReport(playing);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(1);
   const [currentTime, setCurrentTime] = useState(0);

@@ -1,29 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Star, Tv, Film, Theater, Music, BookOpen, Video, Award, Languages, Sparkles, Trophy, Radio, Clapperboard } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
 import { PageHeader } from '../components/ListingPage';
 import { formatNumber } from '../lib/content';
 import { CATEGORY_FIELDS, isInCategory } from '../lib/categories';
+import { categoryIcon } from '../lib/categoryIcons';
 import type { ContentCategory } from '../types/database';
-
-import type { LucideIcon } from 'lucide-react';
-
-const categoryIcons: Record<string, LucideIcon> = {
-  'originals': Star,
-  'web-series': Tv,
-  'movies': Film,
-  'drama': Theater,
-  'music-videos': Music,
-  'documentary': BookOpen,
-  'short-films': Video,
-  'classic': Award,
-  'dubbed': Languages,
-  'kids': Sparkles,
-  'sports': Trophy,
-  'tv-shows': Radio,
-};
 
 export default function CategoriesPage() {
   const { language } = useLanguage();
@@ -69,7 +52,7 @@ export default function CategoriesPage() {
         {loading
           ? [...Array(12)].map((_, i) => <div key={i} className="skeleton h-28" />)
           : categories.map((category) => {
-            const Icon = categoryIcons[category.slug] || Clapperboard;
+            const Icon = categoryIcon(category.icon);
             const count = contentCounts[category.id] || 0;
             const description = isBangla ? category.description_bn : category.description;
             return (

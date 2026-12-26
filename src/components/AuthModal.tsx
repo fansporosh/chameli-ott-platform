@@ -3,6 +3,7 @@ import { X, Loader2, AlertCircle, Eye, EyeOff, CheckCircle } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { supabase } from '../lib/supabase';
+import { suspendedText } from '../lib/account';
 
 interface AuthModalProps {
   open: boolean;
@@ -75,7 +76,8 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'An error occurred';
-      setError(msg.includes('Invalid login') ? (isBangla ? 'ইমেইল বা পাসওয়ার্ড ভুল।' : 'Incorrect email or password.') : msg);
+      if ((err as { code?: string }).code === 'user_banned') setError(suspendedText(isBangla));
+      else setError(msg.includes('Invalid login') ? (isBangla ? 'ইমেইল বা পাসওয়ার্ড ভুল।' : 'Incorrect email or password.') : msg);
     } finally {
       setLoading(false);
     }
