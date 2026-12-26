@@ -4,6 +4,7 @@ import { ArrowLeft, Star, Clock, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
+import { recordWatch } from '../lib/watchHistory';
 import type { Content } from '../types/database';
 import VideoPlayer from '../components/VideoPlayer';
 
@@ -16,8 +17,11 @@ export default function WatchPage() {
   const [loading, setLoading] = useState(true);
 
   const isBangla = language === 'bn';
+  const userId = user?.id;
 
   useEffect(() => {
+    let cancelled = false;
+
     const fetchContent = async () => {
       if (!slug) return;
 
@@ -27,31 +31,19 @@ export default function WatchPage() {
         .eq('slug', slug)
         .single();
 
+      if (cancelled) return;
       if (data) {
         setContent(data as Content);
 
         // Record watch history
-        if (user) {
-          // Delete existing entry first
-          await supabase
-            .from('watch_history')
-            .delete()
-            .eq('user_id', user.id)
-            .eq('content_id', data.id)
-            .is('episode_id', null);
-
-          await supabase.from('watch_history').insert({
-            user_id: user.id,
-            content_id: data.id,
-            last_watched: new Date().toISOString(),
-          });
-        }
+        if (userId) recordWatch(userId, data.id);
       }
       setLoading(false);
     };
 
     fetchContent();
-  }, [slug, user]);
+    return () => { cancelled = true; };
+  }, [slug, userId]);
 
   if (loading) {
     return (

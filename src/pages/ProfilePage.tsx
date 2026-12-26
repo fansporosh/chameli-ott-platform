@@ -46,7 +46,15 @@ export default function ProfilePage() {
       }
       setEmail(user.email || '');
       if (watchlistData) setWatchlist(watchlistData as WatchlistItem[]);
-      if (historyData) setHistory(historyData as WatchHistoryItem[]);
+      if (historyData) {
+        // History has a row per episode; show each title once, most recent first
+        const seen = new Set<string>();
+        setHistory((historyData as unknown as WatchHistoryItem[]).filter(({ content }) => {
+          if (!content || seen.has(content.id)) return false;
+          seen.add(content.id);
+          return true;
+        }));
+      }
       setLoading(false);
     };
     fetchData();

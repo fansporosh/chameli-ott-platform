@@ -4,6 +4,7 @@ import { Play, Star, Clock, Calendar, Users, Heart, Share2, ListPlus, ChevronLef
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
+import { recordWatch } from '../lib/watchHistory';
 import type { Content, Season, Episode, CastMember, Director, ContentWithRelations } from '../types/database';
 import VideoPlayer from '../components/VideoPlayer';
 import ContentCard from '../components/ContentCard';
@@ -170,6 +171,7 @@ export default function ContentDetailPage() {
       setSelectedEpisode(null);
     }
     setShowPlayer(true);
+    if (user && content) recordWatch(user.id, content.id, episode?.id);
   };
 
   if (loading) {
