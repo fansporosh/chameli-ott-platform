@@ -100,14 +100,7 @@ export default function ContentDetailPage() {
         }
 
         // Increment view count
-        const { error: rpcError } = await supabase.rpc('increment_view_count', { content_id: content.id });
-        if (rpcError) {
-          // Create the function if it doesn't exist
-          await supabase
-            .from('content')
-            .update({ view_count: (content.view_count || 0) + 1 })
-            .eq('id', content.id);
-        }
+        await supabase.rpc('increment_view_count', { content_id: content.id });
       } catch (err) {
         console.error('Error fetching content:', err);
         setError(isBangla ? 'কন্টেন্ট লোড করতে সমস্যা হয়েছে' : 'Failed to load content');
