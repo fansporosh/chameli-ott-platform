@@ -31,6 +31,8 @@ class Content {
     this.imdbRating,
     this.isPremium = false,
     this.genre,
+    this.titleEn,
+    this.descriptionEn,
   });
 
   Content.fromJson(Json j)
@@ -49,10 +51,14 @@ class Content {
         imdbRating: _double(j['imdb_rating']),
         isPremium: j['is_premium'] == true,
         genre: j['genres'] is Map ? Genre.fromJson(j['genres'] as Json) : null,
+        // Missing on servers without migration 011.
+        titleEn: _text(j['title_en']),
+        descriptionEn: _text(j['description_en']),
       );
 
   final String id, title, slug, type;
   final String? description, thumbnailUrl, posterUrl, videoUrl, rating;
+  final String? titleEn, descriptionEn;
   final int? durationMinutes, releaseYear;
   final double? imdbRating;
   final bool isPremium;
@@ -70,6 +76,8 @@ class Episode {
     this.thumbnailUrl,
     this.videoUrl,
     this.durationMinutes,
+    this.titleEn,
+    this.descriptionEn,
   });
   Episode.fromJson(Json j)
     : this(
@@ -80,8 +88,11 @@ class Episode {
         thumbnailUrl: _text(j['thumbnail_url']),
         videoUrl: _text(j['video_url']),
         durationMinutes: _int(j['duration_minutes']),
+        titleEn: _text(j['title_en']),
+        descriptionEn: _text(j['description_en']),
       );
   final String id, title;
+  final String? titleEn, descriptionEn;
   final int number;
   final String? description, thumbnailUrl, videoUrl;
   final int? durationMinutes;

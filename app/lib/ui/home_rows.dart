@@ -9,6 +9,9 @@ import 'home_data.dart';
 import 'screens/browse_screens.dart';
 import 'theme.dart';
 
+/// Part of the TV home page above the rows, for the focused title.
+const tvPreviewShare = .54;
+
 /// The rows of the home page, in the website's order. Empty rows are left out.
 List<Widget> homeRows(
   BuildContext context,
@@ -18,32 +21,37 @@ List<Widget> homeRows(
 }) {
   final app = context.app;
   final tv = app.isTv;
-  final align = tv ? .35 : .5;
+  final tablet = isWide(context);
+  // On TV a focused row scrolls to where its heading is just in view.
+  final viewport = MediaQuery.sizeOf(context).height * (1 - tvPreviewShare);
+  double align(double height) =>
+      tv ? (CardRow.tvHeading / (viewport - height)).clamp(0, 1).toDouble() : .5;
   final rows = <Widget>[];
 
   void add(
     String title,
     List<Content> items, {
-    Color accent = C.brand,
     bool ranked = false,
     Section? section,
     List<HistoryItem>? resumeItems,
   }) {
     if (items.isEmpty) return;
-    final wide = tv || resumeItems != null;
+    // On touch screens the Top 10 is a row of tall posters.
+    final width = tv ? 196.0 : (tablet ? 220.0 : 172.0);
+    final (artWidth, artHeight) = ranked && !tv
+        ? (tablet ? (136.0, 196.0) : (116.0, 168.0))
+        : (width, width * 9 / 16);
     rows.add(
       CardRow(
         key: ValueKey(title),
         title: title,
         count: items.length,
-        accent: accent,
-        itemWidth: tv ? 196 : (wide ? 208 : 122),
-        itemHeight: tv ? 110 : (wide ? 117 : 178),
-        verticalAlignment: align,
+        itemWidth: artWidth + (ranked ? ContentCard.rankInset : 0),
+        itemHeight: artHeight + cardTextHeight(context),
+        verticalAlignment: align(artHeight + cardTextHeight(context)),
         onViewAll: section == null ? null : () => push(context, SectionScreen(section)),
         itemBuilder: (i, node, align) => ContentCard(
           content: items[i],
-          wide: wide,
           rank: ranked ? i + 1 : null,
           progress: resumeItems == null ? null : watchedFraction(resumeItems[i]),
           onTap: resumeItems == null ? null : () => resume(context, resumeItems[i]),
@@ -66,11 +74,10 @@ List<Widget> homeRows(
         key: const ValueKey('live'),
         title: app.t('লাইভ টিভি', 'Live TV'),
         trailing: Tag(app.t('লাইভ', 'LIVE'), color: C.live),
-        accent: C.live,
         count: data.channels.length,
-        itemWidth: tv ? 138 : 122,
-        itemHeight: tv ? 110 : 98,
-        verticalAlignment: align,
+        itemWidth: tv ? 150 : (tablet ? 160 : 132),
+        itemHeight: tv ? 86 : (tablet ? 96 : 80),
+        verticalAlignment: align(86),
         onViewAll: onLive,
         itemBuilder: (i, node, align) => ChannelCard(
           channels: data.channels,
@@ -82,8 +89,8 @@ List<Widget> homeRows(
     );
   }
   for (final s in Section.values) {
-    add(app.t(s.bn, s.en), data.sections[s]!, accent: s.color, section: s);
+    add(app.t(s.bn, s.en), data.sections[s]!, section: s);
   }
-  add(app.t('সম্প্রতি যোগ করা', 'Recently added'), data.recent, accent: Colors.teal);
+  add(app.t('সম্প্রতি যোগ করা', 'Recently added'), data.recent);
   return rows;
 }

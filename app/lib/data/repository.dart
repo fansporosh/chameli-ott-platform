@@ -180,9 +180,19 @@ class SupabaseRepository implements Repository {
   @override
   Future<List<Content>> search(String query) async {
     final p = searchPattern(query);
-    return _contents(
-      await _db.from('content').select(_fields).or('title.ilike.$p,description.ilike.$p').limit(30),
-    );
+    const columns = ['title', 'description'];
+    Future<List<Json>> find(List<String> columns) => _db
+        .from('content')
+        .select(_fields)
+        .or([for (final c in columns) '$c.ilike.$p'].join(','))
+        .limit(30);
+    try {
+      return _contents(await find([...columns, 'title_en', 'description_en']));
+    } on PostgrestException catch (e) {
+      // Undefined column: the server does not have the English texts yet.
+      if (e.code != '42703') rethrow;
+      return _contents(await find(columns));
+    }
   }
 
   List<Genre>? _genres;

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../data/labels.dart';
 import '../data/models.dart';
 import '../player/live_screen.dart';
 import '../player/watch_screen.dart';
@@ -15,12 +16,16 @@ void push(BuildContext context, Widget screen) =>
 void openContent(BuildContext context, Content content) =>
     push(context, DetailScreen(content: content));
 
+/// Height of the two text lines under a card's picture.
+double cardTextHeight(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(context.app.isTv ? 44 : 46) + 6;
+
+/// A title: its picture with the name below. Top 10 cards carry their [rank].
 class ContentCard extends StatelessWidget {
   const ContentCard({
     super.key,
     required this.content,
     this.onTap,
-    this.wide = false,
     this.rank,
     this.progress,
     this.focusNode,
@@ -30,97 +35,149 @@ class ContentCard extends StatelessWidget {
 
   final Content content;
   final VoidCallback? onTap;
-
-  /// Landscape artwork instead of a poster.
-  final bool wide;
   final int? rank;
   final double? progress;
   final FocusNode? focusNode;
   final VoidCallback? onFocused;
   final double verticalAlignment;
 
+  /// How far a ranked picture moves aside for its number.
+  static const rankInset = 34.0;
+
   @override
   Widget build(BuildContext context) {
     final app = context.app;
+    final title = app.title(content);
     return Pressable(
-      label: content.title,
+      label: content.isPremium ? '$title, ${app.t('প্রিমিয়াম', 'Premium')}' : title,
       onTap: onTap ?? () => openContent(context, content),
       focusNode: focusNode,
       onFocused: onFocused,
       verticalAlignment: verticalAlignment,
       builder: (context, focused) => ExcludeSemantics(
-        child: Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
-          foregroundDecoration: focusRing(focused, 12),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Art(
-                url: wide
-                    ? content.posterUrl ?? content.thumbnailUrl
-                    : content.thumbnailUrl ?? content.posterUrl,
-                title: content.title,
-                showTitle: false,
-              ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.center,
-                    end: Alignment.bottomCenter,
-                    colors: [Colors.transparent, Color(0xD9000000)],
-                  ),
-                ),
-              ),
-              if (rank != null)
-                Positioned(
-                  left: 8,
-                  bottom: 18,
-                  child: Text(
-                    app.n(rank!),
-                    style: const TextStyle(
-                      fontSize: 58,
-                      height: 1,
-                      fontWeight: FontWeight.w700,
-                      shadows: [Shadow(blurRadius: 14)],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: rank == null
+                  ? _picture(context, focused)
+                  : Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(left: rankInset, child: _picture(context, focused)),
+                        Positioned(left: 0, bottom: -14, child: _Rank(app.n(rank!))),
+                      ],
                     ),
-                  ),
-                ),
-              Positioned(
-                left: 10,
-                right: 10,
-                bottom: progress == null ? 7 : 10,
-                child: Text(
-                  content.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+            SizedBox(
+              height: cardTextHeight(context),
+              child: Padding(
+                padding: EdgeInsets.only(top: 8, left: rank == null ? 0 : rankInset),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        height: 1.25,
+                        fontWeight: FontWeight.w600,
+                        color: focused || !app.isTv ? C.white : C.soft,
+                      ),
+                    ),
+                    Text(
+                      [
+                        app.typeName(content.type),
+                        if (content.releaseYear != null) app.n(content.releaseYear!),
+                      ].join('   '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14, height: 1.3, color: C.muted),
+                    ),
+                  ],
                 ),
               ),
-              if (content.isPremium)
-                const Positioned(
-                  top: 7,
-                  right: 7,
-                  child: CircleAvatar(
-                    radius: 11,
-                    backgroundColor: C.gold,
-                    child: Icon(Icons.workspace_premium, size: 15, color: Colors.black),
-                  ),
-                ),
-              if (progress != null)
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 4,
-                    color: C.brand,
-                    backgroundColor: Colors.white24,
-                  ),
-                ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
+    );
+  }
+
+  Widget _picture(BuildContext context, bool focused) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(10)),
+    foregroundDecoration: focusRing(focused, 10),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        Art(url: content.thumbnailUrl ?? content.posterUrl, title: context.app.title(content)),
+        if (content.isPremium)
+          Align(
+            alignment: Alignment.topRight,
+            child: Container(
+              margin: const EdgeInsets.all(7),
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: C.bg.withValues(alpha: .8),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Icon(Icons.workspace_premium, size: 17, color: C.gold),
+            ),
+          ),
+        if (progress != null) ...[
+          const Center(
+            child: CircleAvatar(
+              radius: 20,
+              backgroundColor: Color(0xB308110E),
+              child: Icon(Icons.play_arrow_rounded, color: C.white, size: 28),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 4,
+              color: C.brand,
+              backgroundColor: Colors.white30,
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// Large number beside a Top 10 picture, cut out from it by a dark outline.
+class _Rank extends StatelessWidget {
+  const _Rank(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    // The number is part of the picture, so it keeps its size with large text.
+    Widget layer(TextStyle style) => Text(text, style: style, textScaler: TextScaler.noScaling);
+    final style = display(92).copyWith(height: 1, letterSpacing: -4);
+    return Stack(
+      children: [
+        layer(
+          TextStyle(
+            fontSize: style.fontSize,
+            height: style.height,
+            letterSpacing: style.letterSpacing,
+            fontWeight: style.fontWeight,
+            fontVariations: style.fontVariations,
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 9
+              ..strokeJoin = StrokeJoin.round
+              ..color = C.bg,
+          ),
+        ),
+        layer(style),
+      ],
     );
   }
 }
@@ -151,12 +208,20 @@ class ChannelCard extends StatelessWidget {
       verticalAlignment: verticalAlignment,
       builder: (context, focused) => ExcludeSemantics(
         child: Container(
-          decoration: BoxDecoration(color: C.raised, borderRadius: BorderRadius.circular(12)),
-          foregroundDecoration: focusRing(focused, 12),
-          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [C.raised, C.surface],
+            ),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          foregroundDecoration: focusRing(focused, 10),
+          padding: const EdgeInsets.all(10),
           child: Stack(
             children: [
               Positioned.fill(child: ChannelLogo(channel)),
+              const CircleAvatar(radius: 3.5, backgroundColor: C.live),
               if (channel.isPremium)
                 const Align(
                   alignment: Alignment.topRight,
@@ -181,9 +246,8 @@ class CardRow extends StatefulWidget {
     required this.title,
     required this.count,
     required this.itemBuilder,
-    this.accent = C.brand,
-    this.itemWidth = 122,
-    this.itemHeight = 178,
+    required this.itemWidth,
+    required this.itemHeight,
     this.onViewAll,
     this.verticalAlignment = .5,
     this.trailing,
@@ -192,11 +256,13 @@ class CardRow extends StatefulWidget {
   final String title;
   final int count;
   final CardBuilder itemBuilder;
-  final Color accent;
   final double itemWidth, itemHeight;
   final VoidCallback? onViewAll;
   final double verticalAlignment;
   final Widget? trailing;
+
+  /// Space the heading takes above the cards on TV.
+  static const tvHeading = 46.0;
 
   @override
   State<CardRow> createState() => _CardRowState();
@@ -243,18 +309,14 @@ class _CardRowState extends State<CardRow> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(pad, 14, app.isTv ? pad : 6, app.isTv ? 6 : 4),
+          padding: EdgeInsets.fromLTRB(
+            pad,
+            app.isTv ? 14 : 22,
+            app.isTv ? pad : 6,
+            app.isTv ? 8 : 6,
+          ),
           child: Row(
             children: [
-              Container(
-                width: 4,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: widget.accent,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(width: 9),
               Expanded(
                 child: Row(
                   spacing: 9,
@@ -264,7 +326,12 @@ class _CardRowState extends State<CardRow> {
                         widget.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                        style: TextStyle(
+                          fontSize: app.isTv ? 20 : 22,
+                          height: 1.3,
+                          fontWeight: FontWeight.w700,
+                          color: C.white,
+                        ),
                       ),
                     ),
                     ?widget.trailing,
@@ -320,15 +387,22 @@ class ContentGrid extends StatelessWidget {
         else
           SliverPadding(
             padding: EdgeInsets.fromLTRB(pad, 12, pad, 32),
-            sliver: SliverGrid.builder(
-              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: tv ? 210 : 150,
-                mainAxisSpacing: 14,
-                crossAxisSpacing: 14,
-                childAspectRatio: tv ? 16 / 9 : 2 / 3,
-              ),
-              itemCount: items.length,
-              itemBuilder: (_, i) => ContentCard(content: items[i], wide: tv),
+            sliver: SliverLayoutBuilder(
+              builder: (context, box) {
+                const gap = 14.0;
+                final columns = ((box.crossAxisExtent + gap) / (tv ? 214 : 224)).ceil();
+                final width = (box.crossAxisExtent - gap * (columns - 1)) / columns;
+                return SliverGrid.builder(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    mainAxisSpacing: 14,
+                    crossAxisSpacing: gap,
+                    mainAxisExtent: width * 9 / 16 + cardTextHeight(context),
+                  ),
+                  itemCount: items.length,
+                  itemBuilder: (_, i) => ContentCard(content: items[i]),
+                );
+              },
             ),
           ),
       ],

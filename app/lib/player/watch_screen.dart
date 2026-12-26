@@ -86,12 +86,12 @@ class _WatchScreenState extends State<WatchScreen> {
         child: VideoStage(
           key: ValueKey(episode?.id ?? content.id),
           url: url,
-          title: content.title,
+          title: app.title(content),
           subtitle: episode == null
               ? null
               : app.t(
-                  'সিজন ${app.n(season!.number)}, পর্ব ${app.n(episode.number)}: ${episode.title}',
-                  'Season ${season.number}, episode ${episode.number}: ${episode.title}',
+                  'সিজন ${app.n(season!.number)}, পর্ব ${app.n(episode.number)}: ${app.episodeTitle(episode)}',
+                  'Season ${season.number}, episode ${episode.number}: ${app.episodeTitle(episode)}',
                 ),
           startAt: last == null || last.completed ? Duration.zero : last.progress,
           onProgress: (at, total) => _onProgress(content, episode, at, total),
@@ -107,7 +107,7 @@ class _WatchScreenState extends State<WatchScreen> {
     }
 
     return Scaffold(
-      appBar: app.isTv ? null : AppBar(title: Text(content.title)),
+      appBar: app.isTv ? null : AppBar(title: Text(app.title(content))),
       body: _error != null
           ? LoadError(error: _error!, retry: _start)
           : switch (source) {

@@ -31,21 +31,6 @@ class _DetailScreenState extends State<DetailScreen> {
     repo.countView(widget.content.id).catchError((Object e) => debugPrint('View not counted: $e'));
   }
 
-  Future<void> _toggleList() async {
-    final app = AppScope.read(context);
-    if (app.user == null) {
-      await openAuth(context);
-      if (!mounted || app.user == null) return;
-    }
-    try {
-      await app.toggleWatchlist(widget.content);
-    } catch (_) {
-      if (mounted) {
-        toast(context, app.t('সেভ করা যায়নি, আবার চেষ্টা করুন।', 'Not saved. Please try again.'));
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final app = context.app;
@@ -57,7 +42,7 @@ class _DetailScreenState extends State<DetailScreen> {
           return ListView(
             padding: EdgeInsets.zero,
             children: [
-              app.isTv ? _tvHeader(app, details) : _phoneHeader(app, details),
+              app.isTv || isWide(context) ? _wideHeader(app, details) : _phoneHeader(app, details),
               if (snap.connectionState != ConnectionState.done)
                 const Padding(
                   padding: EdgeInsets.all(28),
@@ -78,33 +63,50 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 
-  Widget _buttons(AppState app, ContentDetails details) {
+  Widget _buttons(AppState app, ContentDetails details, {bool stretch = false}) {
     final c = widget.content;
     final last = app.historyOf(c.id);
     final resuming = last != null && !last.completed && last.progress.inSeconds >= 10;
     final saved = app.inWatchlist(c.id);
-    return Wrap(
-      spacing: 12,
-      runSpacing: 10,
-      children: [
-        Btn(
-          label: resuming ? app.t('দেখা চালিয়ে যান', 'Resume') : app.t('এখনই দেখুন', 'Watch now'),
-          icon: Icons.play_arrow,
-          style: BtnStyle.primary,
-          autofocus: app.isTv,
-          onTap: () => push(
-            context,
-            WatchScreen(content: c, seasons: details.seasons.isEmpty ? null : details.seasons),
-          ),
+    final buttons = [
+      Btn(
+        label: resuming ? app.t('দেখা চালিয়ে যান', 'Resume') : app.t('এখনই দেখুন', 'Watch now'),
+        icon: Icons.play_arrow_rounded,
+        style: BtnStyle.primary,
+        autofocus: app.isTv,
+        expand: stretch,
+        onTap: () => push(
+          context,
+          WatchScreen(content: c, seasons: details.seasons.isEmpty ? null : details.seasons),
         ),
-        Btn(
-          label: saved ? app.t('তালিকায় আছে', 'In my list') : app.t('আমার তালিকা', 'My list'),
-          icon: saved ? Icons.check : Icons.add,
-          onTap: _toggleList,
-        ),
-      ],
+      ),
+      Btn(
+        label: saved ? app.t('তালিকায় আছে', 'In my list') : app.t('আমার তালিকা', 'My list'),
+        icon: saved ? Icons.check : Icons.add,
+        expand: stretch,
+        onTap: () => toggleWatchlist(context, c),
+      ),
+    ];
+    return Row(
+      spacing: 10,
+      children: stretch ? [for (final b in buttons) Expanded(child: b)] : buttons,
     );
   }
+
+  Widget _back(AppState app) => Align(
+    alignment: Alignment.topLeft,
+    child: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: IconButton(
+          tooltip: app.t('ফিরে যান', 'Back'),
+          style: IconButton.styleFrom(backgroundColor: const Color(0x8008110E)),
+          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.arrow_back, color: C.white),
+        ),
+      ),
+    ),
+  );
 
   Widget _phoneHeader(AppState app, ContentDetails details) {
     final c = widget.content;
@@ -112,53 +114,39 @@ class _DetailScreenState extends State<DetailScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          height: (MediaQuery.sizeOf(context).width * .72).clamp(240, 420),
+          height: (MediaQuery.sizeOf(context).width * .95).clamp(260, 460).roundToDouble(),
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Art(url: c.posterUrl ?? c.thumbnailUrl, title: c.title, showTitle: false),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x73000000), Colors.transparent, C.bg],
-                    stops: [0, .35, 1],
+              Art(url: c.posterUrl ?? c.thumbnailUrl, title: app.title(c), showTitle: false),
+              const PictureFade(),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: Text(
+                    app.title(c),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: display(46),
                   ),
                 ),
               ),
-              Align(
-                alignment: Alignment.topLeft,
-                child: SafeArea(
-                  child: IconButton(
-                    tooltip: app.t('ফিরে যান', 'Back'),
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.arrow_back),
-                  ),
-                ),
-              ),
+              _back(app),
             ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                c.title,
-                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.2),
-              ),
-              const SizedBox(height: 10),
               MetaLine(c),
               const SizedBox(height: 16),
-              _buttons(app, details),
-              if (c.description != null) ...[
+              _buttons(app, details, stretch: true),
+              if (app.description(c) case final text?) ...[
                 const SizedBox(height: 16),
-                Text(
-                  c.description!,
-                  style: const TextStyle(color: C.soft, fontSize: 15, height: 1.5),
-                ),
+                Text(text, style: const TextStyle(color: C.soft, fontSize: 16, height: 1.55)),
               ],
             ],
           ),
@@ -167,49 +155,54 @@ class _DetailScreenState extends State<DetailScreen> {
     );
   }
 
-  Widget _tvHeader(AppState app, ContentDetails details) {
+  /// TVs and tablets: the picture fills the top, with the text on its left.
+  Widget _wideHeader(AppState app, ContentDetails details) {
     final c = widget.content;
+    final pad = gutter(context);
     return SizedBox(
-      height: MediaQuery.sizeOf(context).height * .8,
+      height: (MediaQuery.sizeOf(context).height * (app.isTv ? .8 : .6)).roundToDouble(),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          TvBackdrop(c),
+          if (app.isTv)
+            TvBackdrop(c)
+          else ...[
+            Art(url: c.posterUrl ?? c.thumbnailUrl, title: app.title(c), showTitle: false),
+            const PictureFade(sideways: true),
+          ],
           Padding(
-            padding: const EdgeInsets.fromLTRB(40, 26, 40, 20),
+            padding: EdgeInsets.fromLTRB(pad, 26, pad, 20),
             child: Align(
               alignment: Alignment.bottomLeft,
               child: SizedBox(
-                width: 460,
+                width: 480,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 12,
+                  spacing: 11,
                   children: [
                     Text(
-                      c.title,
+                      app.title(c),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 40,
-                        fontWeight: FontWeight.w700,
-                        height: 1.1,
-                      ),
+                      style: display(58),
                     ),
                     MetaLine(c),
-                    if (c.description != null)
+                    if (app.description(c) case final text?)
                       Text(
-                        c.description!,
+                        text,
                         maxLines: 4,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: C.soft, fontSize: 15, height: 1.45),
+                        style: const TextStyle(color: C.soft, fontSize: 16, height: 1.5),
                       ),
+                    const SizedBox(height: 2),
                     _buttons(app, details),
                   ],
                 ),
               ),
             ),
           ),
+          if (!app.isTv) _back(app),
         ],
       ),
     );
@@ -217,9 +210,13 @@ class _DetailScreenState extends State<DetailScreen> {
 
   List<Widget> _more(AppState app, ContentDetails d) {
     final pad = gutter(context);
+    final cardWidth = app.isTv ? 196.0 : (isWide(context) ? 220.0 : 172.0);
     Widget title(String text) => Padding(
       padding: EdgeInsets.fromLTRB(pad, 22, pad, 8),
-      child: Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: app.isTv ? 20 : 22, fontWeight: FontWeight.w700),
+      ),
     );
     final season = d.seasons.isEmpty ? null : d.seasons[_season.clamp(0, d.seasons.length - 1)];
     return [
@@ -272,14 +269,10 @@ class _DetailScreenState extends State<DetailScreen> {
         CardRow(
           title: app.t('আরও দেখতে পারেন', 'You might also like'),
           count: d.similar.length,
-          itemWidth: app.isTv ? 196 : 122,
-          itemHeight: app.isTv ? 110 : 178,
-          itemBuilder: (i, node, align) => ContentCard(
-            content: d.similar[i],
-            wide: app.isTv,
-            focusNode: node,
-            verticalAlignment: align,
-          ),
+          itemWidth: cardWidth,
+          itemHeight: cardWidth * 9 / 16 + cardTextHeight(context),
+          itemBuilder: (i, node, align) =>
+              ContentCard(content: d.similar[i], focusNode: node, verticalAlignment: align),
         ),
       ],
     ];
@@ -298,11 +291,11 @@ class TvBackdrop extends StatelessWidget {
       Align(
         alignment: Alignment.centerRight,
         child: FractionallySizedBox(
-          widthFactor: .72,
+          widthFactor: .82,
           heightFactor: 1,
           child: Art(
             url: content.posterUrl ?? content.thumbnailUrl,
-            title: content.title,
+            title: context.app.title(content),
             showTitle: false,
           ),
         ),
@@ -310,8 +303,8 @@ class TvBackdrop extends StatelessWidget {
       const DecoratedBox(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [C.bg, C.bg, Color(0x990C0C10), Color(0x1A0C0C10)],
-            stops: [0, .28, .6, 1],
+            colors: [C.bg, C.bg, Color(0xB308110E), Color(0x0008110E)],
+            stops: [0, .2, .5, .85],
           ),
         ),
       ),
@@ -320,8 +313,8 @@ class TvBackdrop extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Colors.transparent, C.bg],
-            stops: [.45, 1],
+            colors: [Color(0x0008110E), C.bg],
+            stops: [.5, .99],
           ),
         ),
       ),
@@ -340,7 +333,7 @@ class _EpisodeTile extends StatelessWidget {
     final app = context.app;
     final minutes = episode.durationMinutes;
     return Pressable(
-      label: episode.title,
+      label: app.episodeTitle(episode),
       scale: 1.01,
       onTap: onTap,
       builder: (_, focused) => ExcludeSemantics(
@@ -361,10 +354,10 @@ class _EpisodeTile extends StatelessWidget {
                     children: [
                       Art(
                         url: episode.thumbnailUrl ?? content.thumbnailUrl,
-                        title: episode.title,
+                        title: app.episodeTitle(episode),
                         showTitle: false,
                       ),
-                      const Icon(Icons.play_circle, size: 30, color: Colors.white),
+                      const Icon(Icons.play_circle, size: 30, color: C.white),
                     ],
                   ),
                 ),
@@ -374,7 +367,7 @@ class _EpisodeTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${app.n(episode.number)}. ${episode.title}',
+                      '${app.n(episode.number)}. ${app.episodeTitle(episode)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
@@ -384,9 +377,9 @@ class _EpisodeTile extends StatelessWidget {
                         app.t('${app.n(minutes)} মিনিট', '$minutes min'),
                         style: const TextStyle(color: C.muted, fontSize: 13),
                       ),
-                    if (episode.description != null)
+                    if (app.episodeDescription(episode) != null)
                       Text(
-                        episode.description!,
+                        app.episodeDescription(episode)!,
                         maxLines: app.isTv ? 1 : 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: C.muted, fontSize: 13, height: 1.3),

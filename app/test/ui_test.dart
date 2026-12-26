@@ -17,6 +17,18 @@ Future<AppState> open(WidgetTester tester, {required bool tv, FakeRepository? re
   return app;
 }
 
+Future<void> scrollTo(WidgetTester tester, Finder target) async {
+  final page = find
+      .byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down)
+      .first;
+  for (var i = 0; i < 40 && target.evaluate().isEmpty; i++) {
+    await tester.drag(page, const Offset(0, -200));
+    await tester.pump();
+  }
+  await tester.ensureVisible(target.first);
+  await tester.pumpAndSettle();
+}
+
 /// The title of the card or button that has focus.
 String? focusedLabel() {
   final context = FocusManager.instance.primaryFocus?.context;
@@ -42,14 +54,8 @@ void main() {
   group('phone', () {
     testWidgets('home shows filled rows and hides empty ones', (tester) async {
       await open(tester, tv: false);
-      expect(find.text('চামেলি টপ ১০'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('সম্প্রতি যোগ করা'),
-        300,
-        scrollable: find
-            .byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down)
-            .first,
-      );
+      await scrollTo(tester, find.text('চামেলি টপ ১০'));
+      await scrollTo(tester, find.text('সম্প্রতি যোগ করা'));
       expect(find.text('স্পোর্টস'), findsNothing);
     });
 
@@ -65,7 +71,9 @@ void main() {
 
     testWidgets('a premium title offers the plans', (tester) async {
       await open(tester, tv: false);
-      await tester.tap(find.widgetWithText(ContentCard, 'Premium film').first);
+      final card = find.widgetWithText(ContentCard, 'Premium film');
+      await scrollTo(tester, card);
+      await tester.tap(card.first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('এখনই দেখুন'));
       await tester.pumpAndSettle();
@@ -77,7 +85,7 @@ void main() {
       final app = await open(tester, tv: false);
       app.bangla = false;
       await tester.pumpAndSettle();
-      expect(find.text('Chameli Top 10'), findsOneWidget);
+      await scrollTo(tester, find.text('Chameli Top 10'));
     });
   });
 

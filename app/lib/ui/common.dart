@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../config.dart';
+import '../data/labels.dart';
 import '../data/models.dart';
 import 'theme.dart';
 
@@ -92,12 +93,12 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// White ring drawn over a focused card.
-BoxDecoration focusRing(bool focused, double radius) => BoxDecoration(
+/// Ring drawn over a focused card.
+BoxDecoration focusRing(bool focused, double radius, {Color color = C.white}) => BoxDecoration(
   borderRadius: BorderRadius.circular(radius),
   border: Border.all(
-    color: focused ? Colors.white : Colors.white10,
-    width: focused ? 2.5 : 1,
+    color: focused ? color : Colors.transparent,
+    width: focused ? 3 : 0,
     strokeAlign: focused ? BorderSide.strokeAlignOutside : BorderSide.strokeAlignInside,
   ),
 );
@@ -134,14 +135,14 @@ class Btn extends StatelessWidget {
       builder: (context, focused) {
         final (bg, fg) = switch (style) {
           BtnStyle.primary => (C.brand, Colors.white),
-          BtnStyle.light => (Colors.white, Colors.black),
-          BtnStyle.plain => (Colors.white.withValues(alpha: .13), Colors.white),
+          BtnStyle.light => (C.white, C.bg),
+          BtnStyle.plain => (C.white.withValues(alpha: .14), Colors.white),
         };
         return ExcludeSemantics(
           child: Opacity(
             opacity: onTap == null ? .5 : 1,
             child: Container(
-              constraints: const BoxConstraints(minHeight: 46),
+              constraints: const BoxConstraints(minHeight: 48),
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
               decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
               foregroundDecoration: focused ? focusRing(true, 12) : null,
@@ -156,7 +157,7 @@ class Btn extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: fg, fontWeight: FontWeight.w600, fontSize: 15),
+                      style: TextStyle(color: fg, fontWeight: FontWeight.w600, fontSize: 16),
                     ),
                   ),
                 ],
@@ -185,16 +186,18 @@ class Pill extends StatelessWidget {
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
-          color: selected ? C.brand : C.raised,
+          color: selected ? C.white : C.raised,
           borderRadius: BorderRadius.circular(22),
         ),
-        foregroundDecoration: focused ? focusRing(true, 22) : null,
+        foregroundDecoration: focused
+            ? focusRing(true, 22, color: selected ? C.brandLight : C.white)
+            : null,
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 14,
+            fontSize: 15,
             fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : C.soft,
+            color: selected ? C.bg : C.soft,
           ),
         ),
       ),
@@ -209,7 +212,7 @@ class PillBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 44,
+    height: 40,
     child: ListView.separated(
       scrollDirection: Axis.horizontal,
       clipBehavior: Clip.none,
@@ -238,21 +241,21 @@ class Art extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            HSLColor.fromAHSL(1, hue, .45, .32).toColor(),
-            HSLColor.fromAHSL(1, (hue + 40) % 360, .5, .12).toColor(),
+            Color.lerp(C.raised, HSLColor.fromAHSL(1, hue, .4, .3).toColor(), .6)!,
+            C.surface,
           ],
         ),
       ),
       child: withTitle && showTitle
           ? Center(
               child: Padding(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(12),
                 child: Text(
                   title,
                   textAlign: TextAlign.center,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.25),
+                  style: display(22),
                 ),
               ),
             )
@@ -269,6 +272,39 @@ class Art extends StatelessWidget {
   }
 }
 
+/// Darkens a picture towards the page, so text on it stays readable.
+class PictureFade extends StatelessWidget {
+  const PictureFade({super.key, this.sideways = false});
+
+  /// Also from the left, for text beside the subject of a landscape picture.
+  final bool sideways;
+
+  static const _mid = Color(0x8C08110E), _clear = Color(0x0008110E);
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      if (sideways)
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: [Color(0xE608110E), _mid, _clear], stops: [0, .4, .8]),
+          ),
+        ),
+      const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [_clear, _clear, _mid, C.bg],
+            stops: [0, .35, .65, .99],
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
 class ChannelLogo extends StatelessWidget {
   const ChannelLogo(this.channel, {super.key});
   final Channel channel;
@@ -280,9 +316,9 @@ class ChannelLogo extends StatelessWidget {
       child: Text(
         context.app.t(channel.nameBn, channel.name),
         textAlign: TextAlign.center,
-        maxLines: 3,
+        maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, height: 1.2),
+        style: display(20),
       ),
     );
     if (url == null) return fallback;
@@ -306,12 +342,35 @@ class Tag extends StatelessWidget {
     decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(5)),
     child: Text(
       text,
-      style: TextStyle(fontSize: 11, height: 1.3, fontWeight: FontWeight.w700, color: textColor),
+      style: TextStyle(fontSize: 12, height: 1.3, fontWeight: FontWeight.w700, color: textColor),
     ),
   );
 }
 
-/// Year, rating, genre and length of a title in one line.
+/// The premium mark used on cards and next to titles.
+class PremiumMark extends StatelessWidget {
+  const PremiumMark({super.key});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 4,
+    children: [
+      const Icon(Icons.workspace_premium, size: 16, color: C.gold),
+      Text(
+        context.app.t('প্রিমিয়াম', 'Premium'),
+        style: const TextStyle(
+          color: C.gold,
+          fontSize: 14,
+          height: 1.3,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ],
+  );
+}
+
+/// Rating, kind, genre, year and length of a title in one line.
 class MetaLine extends StatelessWidget {
   const MetaLine(this.content, {super.key});
   final Content content;
@@ -320,24 +379,31 @@ class MetaLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final app = context.app;
     final c = content;
-    const style = TextStyle(color: C.soft, fontSize: 14, fontWeight: FontWeight.w500);
+    const style = TextStyle(color: C.soft, fontSize: 15, height: 1.3);
     return Wrap(
-      spacing: 10,
+      spacing: 14,
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (c.isPremium)
-          Tag(app.t('প্রিমিয়াম', 'Premium'), color: C.gold, textColor: Colors.black),
+        if (c.isPremium) const PremiumMark(),
         if (c.imdbRating != null)
-          Text('★ ${app.n(c.imdbRating!)}', style: style.copyWith(color: C.gold)),
-        if (c.releaseYear != null) Text(app.n(c.releaseYear!), style: style),
-        if (c.genre != null) Text(c.genre!.name, style: style),
-        if (c.durationMinutes != null)
           Text(
-            app.t('${app.n(c.durationMinutes!)} মিনিট', '${c.durationMinutes} min'),
-            style: style,
+            '★ ${app.n(c.imdbRating!)}',
+            style: style.copyWith(color: C.white, fontWeight: FontWeight.w600),
           ),
-        if (c.rating != null) Text(app.n(c.rating!), style: style),
+        Text(app.typeName(c.type), style: style),
+        if (c.genre != null && c.genre!.slug != c.type) Text(app.genreName(c.genre!), style: style),
+        if (c.releaseYear != null) Text(app.n(c.releaseYear!), style: style),
+        if (c.durationMinutes != null) Text(app.minutes(c.durationMinutes!), style: style),
+        if (c.rating != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: BoxDecoration(
+              border: Border.all(color: C.muted),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(c.rating!, style: style.copyWith(fontSize: 13)),
+          ),
       ],
     );
   }
@@ -472,7 +538,10 @@ void toast(BuildContext context, String text) => ScaffoldMessenger.of(context)
   ..showSnackBar(SnackBar(content: Text(text)));
 
 /// Page margin: TVs can crop the edges of the picture, so theirs is larger.
-double gutter(BuildContext context) => context.app.isTv ? 40 : 16;
+double gutter(BuildContext context) => context.app.isTv ? 40 : (isWide(context) ? 28 : 16);
+
+/// A tablet: side menu and landscape pages instead of the phone's.
+bool isWide(BuildContext context) => MediaQuery.sizeOf(context).shortestSide >= 600;
 
 /// A page with a title that works for both touch and a remote.
 class PageFrame extends StatelessWidget {
@@ -495,7 +564,7 @@ class PageFrame extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(40, 26, 40, 10),
-            child: Text(title, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700)),
+            child: Text(title, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
           ),
           Expanded(child: child),
         ],

@@ -143,7 +143,7 @@ class _TvShellState extends State<TvShell> {
                               padding: const EdgeInsets.fromLTRB(40, 24, 40, 12),
                               child: Text(
                                 app.t(dest.bn, dest.en),
-                                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
+                                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
                               ),
                             ),
                             Expanded(child: dest.view),
@@ -219,17 +219,22 @@ class _MenuItem extends StatelessWidget {
     scale: 1,
     onTap: onTap,
     builder: (_, focused) {
-      final color = focused ? Colors.black : (selected ? C.brand : C.soft);
+      final color = focused ? C.bg : (selected ? C.white : C.muted);
       return ExcludeSemantics(
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 1),
           decoration: BoxDecoration(
-            color: focused ? Colors.white : Colors.transparent,
+            color: focused ? C.white : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
             children: [
-              SizedBox(width: 44, child: Icon(icon, size: 21, color: color)),
+              SizedBox(
+                width: 44,
+                child: selected && !focused
+                    ? const Center(child: Jasmine(size: 20))
+                    : Icon(icon, size: 21, color: color),
+              ),
               if (open)
                 Expanded(
                   child: Text(
@@ -239,7 +244,7 @@ class _MenuItem extends StatelessWidget {
                     overflow: TextOverflow.clip,
                     style: TextStyle(
                       color: color,
-                      fontSize: 15,
+                      fontSize: 16,
                       height: 1.2,
                       fontWeight: selected || focused ? FontWeight.w700 : FontWeight.w500,
                     ),
@@ -287,12 +292,12 @@ class _TvHomeState extends State<TvHome> {
                 if (c == null) return const SizedBox();
                 return AnimatedSwitcher(
                   duration: const Duration(milliseconds: 300),
-                  child: _Preview(c, key: ValueKey(c.id), height: box.maxHeight * .52),
+                  child: _Preview(c, key: ValueKey(c.id), height: box.maxHeight * tvPreviewShare),
                 );
               },
             ),
             Positioned.fill(
-              top: box.maxHeight * .52,
+              top: box.maxHeight * tvPreviewShare,
               child: ClipRect(
                 child: ListView(
                   scrollCacheExtent: const ScrollCacheExtent.pixels(600),
@@ -322,7 +327,7 @@ class _Preview extends StatelessWidget {
   Widget build(BuildContext context) => Align(
     alignment: Alignment.topCenter,
     child: SizedBox(
-      height: height + 40,
+      height: height + 70,
       width: double.infinity,
       child: Stack(
         fit: StackFit.expand,
@@ -331,7 +336,7 @@ class _Preview extends StatelessWidget {
           Positioned(
             left: 40,
             top: 24,
-            width: 430,
+            width: 450,
             height: height - 24,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -340,18 +345,18 @@ class _Preview extends StatelessWidget {
                 Image.asset('assets/images/logo.png', height: 26, semanticLabel: 'Chameli'),
                 const SizedBox(height: 4),
                 Text(
-                  content.title,
+                  context.app.title(content),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w700, height: 1.1),
+                  style: display(54),
                 ),
                 MetaLine(content),
-                if (content.description != null)
+                if (context.app.description(content) case final text?)
                   Text(
-                    content.description!,
+                    text,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: C.soft, fontSize: 14, height: 1.45),
+                    style: const TextStyle(color: C.soft, fontSize: 15, height: 1.45),
                   ),
               ],
             ),

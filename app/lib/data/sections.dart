@@ -7,26 +7,18 @@ import 'models.dart';
 /// [types] starts with the content type an admin picks for the section. The
 /// types after it are the ones the website already shows there.
 enum Section {
-  movies('মুভি', 'Movies', Icons.movie_outlined, Color(0xFF3B82F6), ['movie']),
-  reels('রিলস', 'Reels', Icons.play_circle_outline, Color(0xFFEC4899), ['reels', 'short']),
-  natok('নাটক', 'Natok', Icons.theater_comedy_outlined, Color(0xFFF59E0B), [
-    'natok',
-    'short',
-    'documentary',
-  ]),
-  telefilm('টেলিফিল্ম', 'Telefilm', Icons.local_movies_outlined, Color(0xFF6366F1), [
-    'telefilm',
-    'movie',
-  ]),
-  series('সিরিজ', 'Series', Icons.video_library_outlined, Color(0xFF8B5CF6), ['series']),
-  shortFilms('শর্ট ফিল্ম', 'Short Films', Icons.content_cut, Color(0xFF10B981), ['short']),
-  music('গান', 'Music', Icons.music_note_outlined, Color(0xFFD946EF), ['music']),
-  sports('স্পোর্টস', 'Sports', Icons.emoji_events_outlined, Color(0xFFF97316), ['sports']);
+  movies('মুভি', 'Movies', Icons.movie_outlined, ['movie']),
+  reels('রিলস', 'Reels', Icons.play_circle_outline, ['reels', 'short']),
+  natok('নাটক', 'Natok', Icons.theater_comedy_outlined, ['natok', 'short', 'documentary']),
+  telefilm('টেলিফিল্ম', 'Telefilm', Icons.local_movies_outlined, ['telefilm', 'movie']),
+  series('সিরিজ', 'Series', Icons.video_library_outlined, ['series']),
+  shortFilms('শর্ট ফিল্ম', 'Short Films', Icons.content_cut, ['short']),
+  music('গান', 'Music', Icons.music_note_outlined, ['music']),
+  sports('স্পোর্টস', 'Sports', Icons.emoji_events_outlined, ['sports']);
 
-  const Section(this.bn, this.en, this.icon, this.color, this.types);
+  const Section(this.bn, this.en, this.icon, this.types);
   final String bn, en;
   final IconData icon;
-  final Color color;
   final List<String> types;
 
   /// Titles made for this section come before the borrowed ones.

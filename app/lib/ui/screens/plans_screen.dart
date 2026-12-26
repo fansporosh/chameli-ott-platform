@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_state.dart';
+import '../../data/labels.dart';
 import '../../data/models.dart';
 import '../common.dart';
 import '../theme.dart';
@@ -80,12 +81,12 @@ class _PlanCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    plan.name,
+                    app.planText(plan.name),
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
                   ),
                 ),
                 if (current)
-                  Tag(app.t('আপনার প্ল্যান', 'Your plan'), color: Colors.green)
+                  Tag(app.t('আপনার প্ল্যান', 'Your plan'), color: const Color(0xFF2F7D54))
                 else if (plan.isPopular)
                   Tag(app.t('জনপ্রিয়', 'Popular')),
               ],
@@ -95,7 +96,7 @@ class _PlanCard extends StatelessWidget {
               plan.monthly == 0
                   ? app.t('ফ্রি', 'Free')
                   : app.t('${price(plan.monthly)} / মাস', '${price(plan.monthly)} / month'),
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: C.brand),
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: C.white),
             ),
             if (plan.monthly > 0 && plan.yearly != null)
               Text(
@@ -110,9 +111,12 @@ class _PlanCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 8,
                   children: [
-                    const Icon(Icons.check, size: 18, color: Colors.green),
+                    const Icon(Icons.check, size: 18, color: Color(0xFF6FBF8E)),
                     Expanded(
-                      child: Text(f, style: const TextStyle(color: C.soft, fontSize: 14)),
+                      child: Text(
+                        app.planText(f),
+                        style: const TextStyle(color: C.soft, fontSize: 14),
+                      ),
                     ),
                   ],
                 ),

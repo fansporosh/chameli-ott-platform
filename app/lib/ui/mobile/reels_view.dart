@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../data/sections.dart';
 import '../cards.dart';
 import '../common.dart';
+import '../screens/auth_screen.dart';
 import '../theme.dart';
 
 /// Full-screen short videos, one per swipe. Only the visible one plays.
@@ -117,10 +118,13 @@ class _ReelState extends State<_Reel> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Art(url: c.thumbnailUrl ?? c.posterUrl, title: c.title, showTitle: false),
+          Art(url: c.thumbnailUrl ?? c.posterUrl, title: app.title(c), showTitle: false),
+          if (video != null && video.value.aspectRatio > 1)
+            const ColoredBox(color: Color(0xCC08110E)),
           if (video != null)
             FittedBox(
-              fit: BoxFit.cover,
+              // A landscape clip is shown whole, over its own artwork.
+              fit: video.value.aspectRatio > 1 ? BoxFit.contain : BoxFit.cover,
               clipBehavior: Clip.hardEdge,
               child: SizedBox(
                 width: video.value.size.width,
@@ -128,35 +132,47 @@ class _ReelState extends State<_Reel> {
                 child: VideoPlayer(video),
               ),
             ),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.center,
-                end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Color(0xCC000000)],
-              ),
-            ),
-          ),
+          const PictureFade(),
           if (_paused) const Icon(Icons.play_arrow, size: 84, color: Colors.white70),
           Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.end,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
+            padding: const EdgeInsets.fromLTRB(16, 0, 8, 18),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              spacing: 12,
               children: [
-                Text(c.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-                if (c.description != null)
-                  Text(
-                    c.description!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: C.soft),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 6,
+                    children: [
+                      Text(app.title(c), style: display(34)),
+                      MetaLine(c),
+                      if (app.description(c) case final text?)
+                        Text(
+                          text,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: C.soft, fontSize: 15, height: 1.4),
+                        ),
+                    ],
                   ),
-                Btn(
-                  label: app.t('বিস্তারিত', 'Details'),
-                  icon: Icons.info_outline,
-                  onTap: () => openContent(context, c),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 14,
+                  children: [
+                    _Action(
+                      icon: app.inWatchlist(c.id) ? Icons.check : Icons.add,
+                      label: app.t('তালিকা', 'My list'),
+                      onTap: () => toggleWatchlist(context, c),
+                    ),
+                    _Action(
+                      icon: Icons.info_outline,
+                      label: app.t('বিস্তারিত', 'Details'),
+                      onTap: () => openContent(context, c),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -165,4 +181,40 @@ class _ReelState extends State<_Reel> {
       ),
     );
   }
+}
+
+class _Action extends StatelessWidget {
+  const _Action({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    label: label,
+    onTap: onTap,
+    builder: (_, focused) => ExcludeSemantics(
+      child: SizedBox(
+        width: 64,
+        child: Column(
+          spacing: 4,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: const BoxDecoration(color: Color(0x9908110E), shape: BoxShape.circle),
+              foregroundDecoration: focused ? focusRing(true, 24) : null,
+              child: Icon(icon, color: C.white),
+            ),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

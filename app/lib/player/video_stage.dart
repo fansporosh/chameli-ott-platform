@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
@@ -475,6 +476,8 @@ class _PlayerFrameState extends State<PlayerFrame> {
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    // Browsers refuse to turn the screen for a page.
+    if (kIsWeb) return;
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
@@ -484,7 +487,7 @@ class _PlayerFrameState extends State<PlayerFrame> {
   @override
   void dispose() {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    SystemChrome.setPreferredOrientations([]);
+    if (!kIsWeb) SystemChrome.setPreferredOrientations([]);
     super.dispose();
   }
 

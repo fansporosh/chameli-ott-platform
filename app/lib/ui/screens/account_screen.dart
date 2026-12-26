@@ -29,9 +29,9 @@ class AccountView extends StatelessWidget {
                 spacing: 14,
                 children: [
                   const CircleAvatar(
-                    radius: 26,
-                    backgroundColor: C.brand,
-                    child: Icon(Icons.person, color: Colors.white, size: 30),
+                    radius: 28,
+                    backgroundColor: C.raised,
+                    child: Jasmine(size: 32),
                   ),
                   Expanded(
                     child: Column(
@@ -41,7 +41,7 @@ class AccountView extends StatelessWidget {
                           user == null
                               ? app.t('সাইন ইন করা নেই', 'Not signed in')
                               : app.profile?.fullName ?? user.email,
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
                         ),
                         Text(
                           user == null
@@ -63,7 +63,26 @@ class AccountView extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
+            Row(
+              spacing: 10,
+              children: [
+                const Icon(Icons.language, color: C.muted),
+                Expanded(
+                  child: Text(app.t('ভাষা', 'Language'), style: const TextStyle(fontSize: 16)),
+                ),
+                for (final (bangla, label) in const [(true, 'বাংলা'), (false, 'English')])
+                  SizedBox(
+                    height: 40,
+                    child: Pill(
+                      label: label,
+                      selected: app.bangla == bangla,
+                      onTap: () => app.bangla = bangla,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
             if (user == null)
               Btn(
                 label: app.t('সাইন ইন / অ্যাকাউন্ট তৈরি', 'Sign in / create account'),
@@ -93,11 +112,6 @@ class AccountView extends StatelessWidget {
               Icons.workspace_premium_outlined,
               app.t('প্ল্যান', 'Plans'),
               () => push(context, const PlansScreen()),
-            ),
-            _Item(
-              Icons.language,
-              app.t('Switch to English', 'বাংলায় দেখুন'),
-              () => app.bangla = !app.bangla,
             ),
             for (final (type, bn, en) in const [
               ('terms', 'সেবার শর্তাবলী', 'Terms of service'),

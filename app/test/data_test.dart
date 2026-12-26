@@ -16,6 +16,26 @@ void main() {
     expect(Config.resolveUrl('  '), isNull);
   });
 
+  test('English texts fall back to the Bangla ones', () {
+    final app = AppState(repo: FakeRepository(), isTv: false, bangla: false);
+    addTearDown(app.dispose);
+    Content row(Map<String, dynamic> more) => Content.fromJson({
+      'id': '1',
+      'title': 'শেষ খেয়া',
+      'slug': 's',
+      'content_type': 'movie',
+      'description': 'নদী',
+      ...more,
+    });
+    final translated = row({'title_en': 'The Last Ferry', 'description_en': ' '});
+    expect(app.title(translated), 'The Last Ferry');
+    expect(app.description(translated), 'নদী', reason: 'blank counts as missing');
+    expect(app.title(row({})), 'শেষ খেয়া', reason: 'older servers have no English columns');
+    app.bangla = true;
+    expect(app.title(translated), 'শেষ খেয়া');
+    expect(app.minutes(124), '২ ঘ. ৪ মি.');
+  });
+
   test('search text is quoted for the filter', () {
     expect(searchPattern(' a,b(c) '), '"%a,b(c)%"');
     expect(searchPattern('50%'), r'"%50\\%%"');

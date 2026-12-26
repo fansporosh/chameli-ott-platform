@@ -38,6 +38,21 @@ class AppState extends ChangeNotifier {
       ? '$value'.replaceAllMapped(RegExp(r'\d'), (m) => _bnDigits[int.parse(m[0]!)])
       : '$value';
 
+  /// Stored titles are in Bangla, with an optional English version.
+  String title(Content c) => _bangla ? c.title : c.titleEn ?? c.title;
+  String? description(Content c) => _bangla ? c.description : c.descriptionEn ?? c.description;
+  String episodeTitle(Episode e) => _bangla ? e.title : e.titleEn ?? e.title;
+  String? episodeDescription(Episode e) =>
+      _bangla ? e.description : e.descriptionEn ?? e.description;
+
+  String minutes(int total) {
+    final (h, m) = (total ~/ 60, total % 60);
+    return [
+      if (h > 0) t('${n(h)} ঘ.', '${h}h'),
+      if (m > 0 || h == 0) t('${n(m)} মি.', '${m}m'),
+    ].join(' ');
+  }
+
   AppUser? user;
   Profile? profile;
   List<Content> watchlist = const [];

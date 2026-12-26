@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show AuthException;
 
 import '../../app_state.dart';
+import '../../data/models.dart';
 import '../common.dart';
 import '../theme.dart';
 
@@ -223,5 +224,21 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
       ),
     );
+  }
+}
+
+/// Adds or removes a title from the viewer's list, after signing in if needed.
+Future<void> toggleWatchlist(BuildContext context, Content content) async {
+  final app = AppScope.read(context);
+  if (app.user == null) {
+    await openAuth(context);
+    if (!context.mounted || app.user == null) return;
+  }
+  try {
+    await app.toggleWatchlist(content);
+  } catch (_) {
+    if (context.mounted) {
+      toast(context, app.t('সেভ করা যায়নি, আবার চেষ্টা করুন।', 'Not saved. Please try again.'));
+    }
   }
 }

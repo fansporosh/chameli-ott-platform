@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_state.dart';
+import '../../data/labels.dart';
 import '../../data/models.dart';
 import '../../data/repository.dart';
 import '../../data/sections.dart';
@@ -46,7 +47,7 @@ class _SectionViewState extends State<SectionView> {
                     ),
                     for (final g in genres)
                       Pill(
-                        label: g.name,
+                        label: app.genreName(g),
                         selected: _genre == g.id,
                         onTap: () => setState(() => _genre = g.id),
                       ),
@@ -152,13 +153,13 @@ class CategoriesView extends StatelessWidget {
     Widget heading(String text) => SliverPadding(
       padding: EdgeInsets.fromLTRB(pad, 14, pad, 10),
       sliver: SliverToBoxAdapter(
-        child: Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        child: Text(text, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
       ),
     );
     Widget grid(List<Widget> tiles) => SliverPadding(
       padding: EdgeInsets.symmetric(horizontal: pad),
       sliver: SliverGrid.extent(
-        maxCrossAxisExtent: 210,
+        maxCrossAxisExtent: 220,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
         childAspectRatio: 2.3,
@@ -176,24 +177,21 @@ class CategoriesView extends StatelessWidget {
                 _Tile(
                   label: app.t(s.bn, s.en),
                   icon: s.icon,
-                  color: s.color,
                   onTap: () => push(context, SectionScreen(s)),
                 ),
               _Tile(
                 label: app.t('শীঘ্রই আসছে', 'Coming Soon'),
                 icon: Icons.schedule,
-                color: C.brand,
                 onTap: () => push(context, const ComingSoonScreen()),
               ),
             ]),
           ],
           heading(app.t('ক্যাটাগরি', 'Categories')),
           grid([
-            for (final (i, c) in categories.indexed)
+            for (final c in categories)
               _Tile(
                 label: categoryName(app, c),
                 icon: categoryIcon(c.slug),
-                color: HSLColor.fromAHSL(1, (i * 47) % 360, .6, .5).toColor(),
                 onTap: () => push(context, CategoryScreen(c)),
               ),
           ]),
@@ -205,10 +203,9 @@ class CategoriesView extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.label, required this.icon, required this.color, required this.onTap});
+  const _Tile({required this.label, required this.icon, required this.onTap});
   final String label;
   final IconData icon;
-  final Color color;
   final VoidCallback onTap;
 
   @override
@@ -217,24 +214,35 @@ class _Tile extends StatelessWidget {
     onTap: onTap,
     builder: (_, focused) => ExcludeSemantics(
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: LinearGradient(
-            colors: [color.withValues(alpha: .38), color.withValues(alpha: .1)],
-          ),
+          borderRadius: BorderRadius.circular(10),
+          gradient: const LinearGradient(colors: [C.raised, C.surface]),
         ),
-        foregroundDecoration: focusRing(focused, 14),
-        child: Row(
-          spacing: 10,
+        foregroundDecoration: focusRing(focused, 10),
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            Icon(icon, size: 26),
-            Expanded(
-              child: Text(
-                label,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15, height: 1.2),
+            Positioned(
+              right: -10,
+              bottom: -14,
+              child: Icon(icon, size: 74, color: C.muted.withValues(alpha: .2)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 44, 10),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 17,
+                    height: 1.2,
+                    color: C.white,
+                  ),
+                ),
               ),
             ),
           ],
@@ -290,10 +298,10 @@ class _LiveViewState extends State<LiveView> {
                   : GridView.builder(
                       padding: EdgeInsets.fromLTRB(pad, 14, pad, 32),
                       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                        maxCrossAxisExtent: app.isTv ? 160 : 130,
+                        maxCrossAxisExtent: app.isTv || isWide(context) ? 170 : 130,
                         mainAxisSpacing: 12,
                         crossAxisSpacing: 12,
-                        childAspectRatio: 1.25,
+                        childAspectRatio: 1.45,
                       ),
                       itemCount: channels.length,
                       itemBuilder: (_, i) => ChannelCard(channels: channels, index: i),
