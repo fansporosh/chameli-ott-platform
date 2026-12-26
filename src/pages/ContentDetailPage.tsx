@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import type { Content, Season, Episode, CastMember, Director, ContentWithRelations } from '../types/database';
-import VideoPlayer from '../components/VideoPlayer';
+import ContentPlayer from '../components/ContentPlayer';
 import ContentCard from '../components/ContentCard';
 
 export default function ContentDetailPage() {
@@ -207,7 +207,6 @@ export default function ContentDetailPage() {
     : null;
 
   const currentSeason = content.seasons?.find((s) => s.season_number === selectedSeason);
-  const videoSrc = selectedEpisode?.video_url || content.video_url || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
   const videoTitle = selectedEpisode
     ? `${content.title} - S${selectedSeason?.season_number}E${selectedEpisode.episode_number}: ${selectedEpisode.title}`
     : content.title;
@@ -233,13 +232,7 @@ export default function ContentDetailPage() {
           {/* Player */}
           <div className="flex-1 flex items-center justify-center p-4">
             <div className="w-full max-w-6xl">
-              <VideoPlayer
-                key={videoSrc}
-                src={videoSrc}
-                poster={selectedEpisode?.thumbnail_url || content.poster_url || content.thumbnail_url || undefined}
-                title={videoTitle}
-                autoPlay
-              />
+              <ContentPlayer content={content} episode={selectedEpisode} title={videoTitle} />
             </div>
           </div>
         </div>

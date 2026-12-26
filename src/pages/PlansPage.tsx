@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Check, Crown, Zap, Tv } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
+import AuthModal from '../components/AuthModal';
 import type { SubscriptionPlan } from '../types/database';
 import type { LucideIcon } from 'lucide-react';
 
@@ -22,6 +25,11 @@ export default function PlansPage() {
   const [loading, setLoading] = useState(true);
   const [billing, setBilling] = useState<'monthly' | 'yearly'>('monthly');
 
+  const [authOpen, setAuthOpen] = useState(false);
+  const [noticePlan, setNoticePlan] = useState<string | null>(null);
+
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const { t, language } = useLanguage();
   const isBangla = language === 'bn';
 
@@ -36,6 +44,17 @@ export default function PlansPage() {
     };
     fetchPlans();
   }, []);
+
+  const handleSelect = (plan: SubscriptionPlan) => {
+    if (!user) {
+      setAuthOpen(true);
+    } else if (plan.price_monthly > 0) {
+      // TODO: start checkout here once a payment provider is connected.
+      setNoticePlan(plan.id);
+    } else {
+      navigate('/');
+    }
+  };
 
   const formatPrice = (price: number) => {
     if (price === 0) return t('plans.free');
@@ -149,6 +168,7 @@ export default function PlansPage() {
 
                     {/* CTA */}
                     <button
+                      onClick={() => handleSelect(plan)}
                       className={`w-full py-4 rounded-xl font-bold text-lg transition-all ${
                         plan.is_popular
                           ? 'bg-white text-gray-900 hover:bg-gray-100'
@@ -157,6 +177,13 @@ export default function PlansPage() {
                     >
                       {price > 0 ? t('button.subscribe') : t('button.getStarted')}
                     </button>
+                    {noticePlan === plan.id && (
+                      <p role="status" className="mt-3 text-sm text-center text-white">
+                        {isBangla
+                          ? 'অনলাইন পেমেন্ট এখনো চালু হয়নি। আপনার কাছ থেকে কোনো টাকা নেওয়া হয়নি।'
+                          : 'Online payment is not open yet. You have not been charged.'}
+                      </p>
+                    )}
                   </div>
                 </div>
               );
@@ -217,6 +244,7 @@ export default function PlansPage() {
           </div>
         </div>
       </div>
+      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
   );
 }

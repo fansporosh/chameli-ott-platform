@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import type { Content } from '../types/database';
-import VideoPlayer from '../components/VideoPlayer';
+import ContentPlayer from '../components/ContentPlayer';
 
 export default function WatchPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -80,12 +80,7 @@ export default function WatchPage() {
     <div className="min-h-screen bg-black">
       {/* Video Player Section */}
       <div className="relative">
-        <VideoPlayer
-          src={content.video_url || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'}
-          poster={content.poster_url || content.thumbnail_url || undefined}
-          title={content.title}
-          autoPlay
-        />
+        <ContentPlayer content={content} title={content.title} />
       </div>
 
       {/* Content Info Section */}
