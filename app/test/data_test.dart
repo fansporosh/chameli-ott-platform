@@ -1,0 +1,101 @@
+import 'package:chameli/app_state.dart';
+import 'package:chameli/config.dart';
+import 'package:chameli/data/models.dart';
+import 'package:chameli/data/repository.dart';
+import 'package:chameli/data/sections.dart';
+import 'package:chameli/player/video_stage.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fake_repository.dart';
+
+void main() {
+  test('stored paths resolve against the website', () {
+    expect(Config.resolveUrl('/a.png', site: 'https://x.com/'), 'https://x.com/a.png');
+    expect(Config.resolveUrl('https://y.com/a.png', site: ''), 'https://y.com/a.png');
+    expect(Config.resolveUrl('/a.png', site: ''), isNull);
+    expect(Config.resolveUrl('  '), isNull);
+  });
+
+  test('search text is quoted for the filter', () {
+    expect(searchPattern(' a,b(c) '), '"%a,b(c)%"');
+    expect(searchPattern('50%'), r'"%50\\%%"');
+    expect(searchPattern('say "hi"'), r'"%say \"hi\"%"');
+  });
+
+  test('category filter mirrors the website', () {
+    const genres = [Genre(id: 'g1', name: 'Drama', slug: 'drama')];
+    expect(
+      CategoryRule.filter('drama', genres),
+      'content_category_mapping.not.is.null,content_type.in.(natok),genre_id.eq.g1',
+    );
+    expect(CategoryRule.filter('kids', genres), 'content_category_mapping.not.is.null');
+  });
+
+  test('a section lists its own type before borrowed ones', () {
+    const natok = Content(id: '9', title: 'N', slug: 'n', type: 'natok');
+    const short = Content(id: '8', title: 'S', slug: 's', type: 'short');
+    expect(Section.natok.arrange([short, natok]).map((c) => c.id), ['9', '8']);
+  });
+
+  test('subscription needs status, paid plan and a future end date', () {
+    final now = DateTime(2026);
+    final later = DateTime(2027);
+    bool check(String? s, String? p, DateTime? e) =>
+        Profile(status: s, plan: p, end: e).isSubscribed(now);
+    expect(check('active', 'premium', later), isTrue);
+    expect(check('active', 'basic', later), isFalse);
+    expect(check('active', 'premium', null), isFalse);
+    expect(check('active', 'premium', DateTime(2025)), isFalse);
+    expect(check('inactive', 'premium', later), isFalse);
+  });
+
+  test('clock', () {
+    expect(clock(const Duration(seconds: 65)), '01:05');
+    expect(clock(const Duration(hours: 1, seconds: 5)), '1:00:05');
+  });
+
+  group('AppState', () {
+    test('continue watching keeps one unfinished entry per title', () async {
+      final repo = FakeRepository()
+        ..watched = [
+          const HistoryItem(content: free, episodeId: 'b', progress: Duration(minutes: 5)),
+          const HistoryItem(content: free, episodeId: 'a', progress: Duration(minutes: 9)),
+          const HistoryItem(content: premium, progress: Duration(minutes: 9), completed: true),
+        ]
+        ..login();
+      final app = AppState(repo: repo, isTv: false);
+      await pumpEventQueue();
+      expect(app.continueWatching.map((h) => h.episodeId), ['b']);
+    });
+
+    test('a failed watchlist change is undone', () async {
+      final repo = FakeRepository()
+        ..failWatchlist = true
+        ..login();
+      final app = AppState(repo: repo, isTv: false);
+      await pumpEventQueue();
+      await expectLater(app.toggleWatchlist(free), throwsException);
+      expect(app.inWatchlist(free.id), isFalse);
+    });
+
+    test('signing out clears personal data', () async {
+      final repo = FakeRepository()
+        ..list = [free]
+        ..login();
+      final app = AppState(repo: repo, isTv: false);
+      await pumpEventQueue();
+      expect(app.watchlist, hasLength(1));
+      await repo.signOut();
+      await pumpEventQueue();
+      expect(app.user, isNull);
+      expect(app.watchlist, isEmpty);
+    });
+
+    test('numbers follow the language', () {
+      final app = AppState(repo: FakeRepository(), isTv: false);
+      expect(app.n(2026), '২০২৬');
+      app.bangla = false;
+      expect(app.n(2026), '2026');
+    });
+  });
+}

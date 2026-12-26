@@ -1,0 +1,122 @@
+import 'package:chameli/app_state.dart';
+import 'package:chameli/main.dart';
+import 'package:chameli/ui/cards.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fake_repository.dart';
+
+Future<AppState> open(WidgetTester tester, {required bool tv, FakeRepository? repo}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = tv ? const Size(960, 540) : const Size(390, 844);
+  addTearDown(tester.view.reset);
+  final app = AppState(repo: repo ?? FakeRepository(), isTv: tv);
+  await tester.pumpWidget(ChameliApp(state: app));
+  await tester.pumpAndSettle();
+  return app;
+}
+
+/// The title of the card or button that has focus.
+String? focusedLabel() {
+  final context = FocusManager.instance.primaryFocus?.context;
+  final card = context?.findAncestorWidgetOfExactType<ContentCard>();
+  if (card != null) return card.content.title;
+  String? label;
+  context?.visitAncestorElements((e) {
+    if (e.widget case Semantics(:final properties) when properties.label != null) {
+      label = properties.label;
+      return false;
+    }
+    return true;
+  });
+  return label;
+}
+
+void main() {
+  Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyEvent(key);
+    await tester.pumpAndSettle();
+  }
+
+  group('phone', () {
+    testWidgets('home shows filled rows and hides empty ones', (tester) async {
+      await open(tester, tv: false);
+      expect(find.text('চামেলি টপ ১০'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('সম্প্রতি যোগ করা'),
+        300,
+        scrollable: find
+            .byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down)
+            .first,
+      );
+      expect(find.text('স্পোর্টস'), findsNothing);
+    });
+
+    testWidgets('categories keep every section and rename the originals', (tester) async {
+      await open(tester, tv: false);
+      await tester.tap(find.text('ক্যাটাগরি'));
+      await tester.pumpAndSettle();
+      for (final name in ['মুভি', 'নাটক', 'টেলিফিল্ম', 'সিরিজ', 'শর্ট ফিল্ম', 'গান', 'স্পোর্টস']) {
+        expect(find.text(name), findsWidgets, reason: name);
+      }
+      expect(find.text('চামেলি অরিজিনালস'), findsOneWidget);
+    });
+
+    testWidgets('a premium title offers the plans', (tester) async {
+      await open(tester, tv: false);
+      await tester.tap(find.widgetWithText(ContentCard, 'Premium film').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('এখনই দেখুন'));
+      await tester.pumpAndSettle();
+      expect(find.text('এটি প্রিমিয়াম কন্টেন্ট'), findsOneWidget);
+      expect(find.text('প্ল্যান দেখুন'), findsOneWidget);
+    });
+
+    testWidgets('the language switch changes the labels', (tester) async {
+      final app = await open(tester, tv: false);
+      app.bangla = false;
+      await tester.pumpAndSettle();
+      expect(find.text('Chameli Top 10'), findsOneWidget);
+    });
+  });
+
+  group('tv', () {
+    testWidgets('the first card has focus and right moves along the row', (tester) async {
+      await open(tester, tv: true);
+      expect(focusedLabel(), 'Free film');
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(focusedLabel(), 'Premium film');
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(focusedLabel(), 'Premium film', reason: 'the end of a row holds focus');
+    });
+
+    testWidgets('left opens the menu, and a section opens from it', (tester) async {
+      await open(tester, tv: true);
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      expect(focusedLabel(), 'হোম');
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedLabel(), 'মুভি');
+      await press(tester, LogicalKeyboardKey.select);
+      expect(focusedLabel(), 'Free film');
+    });
+
+    testWidgets('select opens a title with focus on play', (tester) async {
+      await open(tester, tv: true);
+      await press(tester, LogicalKeyboardKey.select);
+      expect(focusedLabel(), 'এখনই দেখুন');
+    });
+
+    testWidgets('down leaves the search field', (tester) async {
+      await open(tester, tv: true);
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      await press(tester, LogicalKeyboardKey.select);
+      await tester.enterText(find.byType(TextField), 'free');
+      await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedLabel(), 'Free film');
+    });
+  });
+}
