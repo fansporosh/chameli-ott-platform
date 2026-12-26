@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, Shield } from 'lucide-react';
 import { useAdmin } from '../../hooks/useAdmin';
+import Logo from '../../components/Logo';
 
 export default function AdminLogin() {
   const { isAdmin, login } = useAdmin();
@@ -36,9 +37,7 @@ export default function AdminLogin() {
 
       <div className="w-full max-w-md relative">
         <div className="text-center mb-8">
-          <img src="/Screenshot_2026-06-06_at_9.00.08_PM-removebg-preview.png" alt="Chameli"
-            className="h-12 w-auto object-contain mx-auto mb-5"
-            style={{ filter: 'brightness(0) saturate(100%) invert(48%) sepia(83%) saturate(1600%) hue-rotate(346deg) brightness(104%)' }} />
+          <Logo className="h-12 mx-auto mb-5" />
           <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-brand-500/10 border border-brand-500/20 rounded-full mb-3">
             <Shield className="w-3.5 h-3.5 text-brand-400" />
             <span className="text-xs font-semibold text-brand-400 uppercase tracking-widest">Admin Panel</span>
