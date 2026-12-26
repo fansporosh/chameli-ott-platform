@@ -1,15 +1,22 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { User, Settings, Crown, Clock, Heart, LogOut, Camera, Save, Lock, Phone, Mail, CheckCircle, AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { AlertCircle, Bookmark, CheckCircle, Clock, Crown, Eye, EyeOff, Loader2, LogOut, Settings, User } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useLanguage } from '../hooks/useLanguage';
 import { supabase } from '../lib/supabase';
 import type { Profile, WatchHistoryItem, WatchlistItem } from '../types/database';
 import ContentCard from '../components/ContentCard';
+import EmptyState from '../components/EmptyState';
+import { LISTING_GRID } from '../components/ListingPage';
+import SignInPrompt from '../components/SignInPrompt';
+import { planText } from '../lib/content';
 
 type Tab = 'watchlist' | 'history' | 'settings';
 
 export default function ProfilePage() {
-  const { user, signOut } = useAuth();
+  const { user, loading: authLoading, signOut } = useAuth();
+  const { t, language } = useLanguage();
+  const isBangla = language === 'bn';
   const [profile, setProfile] = useState<Profile | null>(null);
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
   const [history, setHistory] = useState<WatchHistoryItem[]>([]);
@@ -70,253 +77,213 @@ export default function ProfilePage() {
         const { error } = await supabase.auth.updateUser({ email });
         if (error) throw error;
       }
-      setProfileMsg({ type: 'ok', text: 'প্রোফাইল আপডেট হয়েছে!' });
+      setProfileMsg({ type: 'ok', text: isBangla ? 'প্রোফাইল আপডেট হয়েছে' : 'Profile updated' });
       setProfile((p) => p ? { ...p, full_name: fullName, phone: phone || null } : p);
     } catch (e) {
-      setProfileMsg({ type: 'err', text: e instanceof Error ? e.message : 'ত্রুটি হয়েছে' });
+      setProfileMsg({ type: 'err', text: e instanceof Error ? e.message : (isBangla ? 'সেভ করা যায়নি, আবার চেষ্টা করুন' : 'Could not save, please try again') });
     }
     setSavingProfile(false);
   };
 
   const savePassword = async () => {
     if (!newPassword || newPassword.length < 6) {
-      setPasswordMsg({ type: 'err', text: 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে।' });
+      setPasswordMsg({ type: 'err', text: isBangla ? 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষর হতে হবে' : 'The password must have at least 6 characters' });
       return;
     }
     setSavingPassword(true);
     setPasswordMsg(null);
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     if (error) setPasswordMsg({ type: 'err', text: error.message });
-    else { setPasswordMsg({ type: 'ok', text: 'পাসওয়ার্ড পরিবর্তন হয়েছে!' }); setNewPassword(''); }
+    else { setPasswordMsg({ type: 'ok', text: isBangla ? 'পাসওয়ার্ড পরিবর্তন হয়েছে' : 'Password changed' }); setNewPassword(''); }
     setSavingPassword(false);
   };
 
+  if (!authLoading && !user) {
+    return (
+      <SignInPrompt
+        title={isBangla ? 'প্রোফাইল দেখতে সাইন ইন করুন' : 'Sign in to see your profile'}
+        text={isBangla ? 'ওয়াচলিস্ট, দেখার ইতিহাস ও সাবস্ক্রিপশন এখানে থাকে' : 'Your watchlist, watch history and subscription are kept here'}
+      />
+    );
+  }
+
   if (loading) {
     return (
-      <div className="min-h-screen pt-24 pb-16">
-        <div className="max-w-5xl mx-auto px-4">
-          <div className="h-32 skeleton rounded-2xl mb-8" />
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {[...Array(8)].map((_, i) => <div key={i} className="aspect-video skeleton rounded-xl" />)}
-          </div>
+      <div className="min-h-screen px-4 pb-16 pt-24 sm:px-6 lg:px-8" aria-hidden="true">
+        <div className="skeleton mb-8 h-20 max-w-md" />
+        <div className={LISTING_GRID}>
+          {[...Array(10)].map((_, i) => <div key={i} className="skeleton aspect-video" />)}
         </div>
       </div>
     );
   }
 
-  const TABS: { key: Tab; label: string; icon: typeof Heart }[] = [
-    { key: 'watchlist', label: 'ওয়াচলিস্ট', icon: Heart },
-    { key: 'history', label: 'ইতিহাস', icon: Clock },
-    { key: 'settings', label: 'সেটিংস', icon: Settings },
+  const TABS: { key: Tab; label: string; icon: typeof Clock }[] = [
+    { key: 'watchlist', label: t('nav.watchlist'), icon: Bookmark },
+    { key: 'history', label: isBangla ? 'দেখার ইতিহাস' : 'Watch history', icon: Clock },
+    { key: 'settings', label: isBangla ? 'সেটিংস' : 'Settings', icon: Settings },
   ];
 
-  const msgClass = (type: 'ok' | 'err') =>
-    `flex items-center gap-2 p-3 rounded-xl text-sm border ${type === 'ok' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`;
-
-  const inputClass = "w-full pl-10 pr-4 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm transition-colors";
+  const subscribed = profile?.subscription_status === 'active';
+  const planName = planText(profile?.subscription_plan || 'Premium', isBangla);
+  const browse = <Link to="/" className="btn-primary">{isBangla ? 'কন্টেন্ট দেখুন' : 'Browse titles'}</Link>;
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6">
-        {/* Profile Header */}
-        <div className="glass rounded-2xl p-6 sm:p-8 mb-6">
-          <div className="flex flex-col sm:flex-row items-center gap-6">
-            <div className="relative">
-              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center overflow-hidden">
-                {profile?.avatar_url
-                  ? <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
-                  : <User className="w-12 h-12 text-white" />}
-              </div>
-              <button className="absolute bottom-0 right-0 p-2 rounded-full bg-surface-800 border border-surface-600 hover:bg-surface-700 transition-colors">
-                <Camera className="w-4 h-4 text-white" />
-              </button>
-            </div>
-
-            <div className="flex-1 text-center sm:text-left">
-              <h1 className="text-2xl font-bold text-white mb-1">{profile?.full_name || 'ব্যবহারকারী'}</h1>
-              <p className="text-surface-400 text-sm mb-1">{user?.email}</p>
-              {profile?.phone && <p className="text-surface-500 text-xs mb-3">{profile.phone}</p>}
-              {profile?.subscription_status === 'active' && (
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-brand-500/20 text-brand-400 rounded-lg text-sm font-medium">
-                  <Crown className="w-3.5 h-3.5" />
-                  {profile.subscription_plan} সদস্য
-                </div>
-              )}
-            </div>
-
-            <button onClick={signOut} className="btn-ghost text-red-400 text-sm">
-              <LogOut className="w-4 h-4" />
-              সাইন আউট
-            </button>
-          </div>
+    <div className="min-h-screen px-4 pb-16 pt-24 sm:px-6 lg:px-8">
+      <header className="mb-8 flex flex-wrap items-center gap-x-5 gap-y-4">
+        <span className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-800 sm:h-20 sm:w-20">
+          {profile?.avatar_url
+            ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
+            : <User className="h-8 w-8 text-surface-300" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-2xl font-bold text-surface-50 sm:text-3xl">
+            {profile?.full_name || t('nav.profile')}
+          </h1>
+          <p className="truncate text-surface-300">{user?.email}</p>
+          {subscribed && (
+            <p className="mt-0.5 flex items-center gap-1.5 font-medium text-amber-300">
+              <Crown className="h-4 w-4" />
+              {isBangla ? `${planName} সদস্য` : `${planName} member`}
+            </p>
+          )}
         </div>
+        <button type="button" onClick={signOut} className="btn-secondary w-full !px-4 !py-2.5 sm:w-auto">
+          <LogOut className="h-4 w-4" />
+          {t('nav.signOut')}
+        </button>
+      </header>
 
-        {/* Tabs */}
-        <div className="flex gap-2 mb-6">
-          {TABS.map(({ key, label, icon: Icon }) => (
-            <button key={key} onClick={() => setActiveTab(key)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl font-medium text-sm transition-colors ${activeTab === key ? 'bg-brand-500 text-white' : 'text-surface-400 hover:text-white hover:bg-surface-800'}`}>
-              <Icon className="w-4 h-4" />
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {/* Watchlist */}
-        {activeTab === 'watchlist' && (
-          watchlist.length === 0 ? (
-            <div className="text-center py-16">
-              <Heart className="w-12 h-12 text-surface-600 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-white mb-2">ওয়াচলিস্ট খালি</h3>
-              <p className="text-surface-400 mb-6 text-sm">পরে দেখতে চান এমন কন্টেন্ট যোগ করুন</p>
-              <Link to="/" className="btn-primary">কন্টেন্ট দেখুন</Link>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {watchlist.map((item) => <ContentCard key={item.id} content={item.content} />)}
-            </div>
-          )
-        )}
-
-        {/* History */}
-        {activeTab === 'history' && (
-          history.length === 0 ? (
-            <div className="text-center py-16">
-              <Clock className="w-12 h-12 text-surface-600 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-white mb-2">কোনো ইতিহাস নেই</h3>
-              <p className="text-surface-400 mb-6 text-sm">কন্টেন্ট দেখা শুরু করুন</p>
-              <Link to="/" className="btn-primary">কন্টেন্ট দেখুন</Link>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {history.map((item) => (
-                <ContentCard key={item.id} content={item.content} showProgress
-                  progress={item.completed ? 100 : (item.progress_seconds / ((item.content.duration_minutes || 120) * 60)) * 100} />
-              ))}
-            </div>
-          )
-        )}
-
-        {/* Settings */}
-        {activeTab === 'settings' && (
-          <div className="space-y-5 max-w-2xl">
-            {/* Profile info */}
-            <div className="bg-surface-900 rounded-2xl border border-surface-800 p-6">
-              <h3 className="font-semibold text-white mb-4 flex items-center gap-2">
-                <User className="w-4 h-4 text-brand-400" />
-                ব্যক্তিগত তথ্য
-              </h3>
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">পূর্ণ নাম</label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-500" />
-                    <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)}
-                      placeholder="আপনার নাম" className={inputClass} />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">ফোন নম্বর</label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-500" />
-                    <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
-                      placeholder="01XXXXXXXXX" className={inputClass} />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">ইমেইল ঠিকানা</label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-500" />
-                    <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-                      placeholder="email@example.com" className={inputClass} />
-                  </div>
-                </div>
-
-                {profileMsg && (
-                  <div className={msgClass(profileMsg.type)}>
-                    {profileMsg.type === 'ok' ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
-                    {profileMsg.text}
-                  </div>
-                )}
-
-                <button onClick={saveProfile} disabled={savingProfile}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-brand-500 hover:bg-brand-600 disabled:opacity-50 text-white font-semibold text-sm rounded-xl transition-colors">
-                  {savingProfile ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  {savingProfile ? 'সেভ হচ্ছে...' : 'সেভ করুন'}
-                </button>
-              </div>
-            </div>
-
-            {/* Password change */}
-            <div className="bg-surface-900 rounded-2xl border border-surface-800 p-6">
-              <h3 className="font-semibold text-white mb-4 flex items-center gap-2">
-                <Lock className="w-4 h-4 text-brand-400" />
-                পাসওয়ার্ড পরিবর্তন
-              </h3>
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">নতুন পাসওয়ার্ড</label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-500" />
-                    <input type={showPassword ? 'text' : 'password'} value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="কমপক্ষে ৬ অক্ষর"
-                      className="w-full pl-10 pr-11 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm transition-colors" />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-surface-500 hover:text-white transition-colors">
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                {passwordMsg && (
-                  <div className={msgClass(passwordMsg.type)}>
-                    {passwordMsg.type === 'ok' ? <CheckCircle className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
-                    {passwordMsg.text}
-                  </div>
-                )}
-
-                <button onClick={savePassword} disabled={savingPassword}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-surface-700 hover:bg-surface-600 disabled:opacity-50 text-white font-semibold text-sm rounded-xl transition-colors">
-                  {savingPassword ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" />}
-                  {savingPassword ? 'পরিবর্তন হচ্ছে...' : 'পাসওয়ার্ড পরিবর্তন করুন'}
-                </button>
-              </div>
-            </div>
-
-            {/* Subscription info */}
-            <div className="bg-surface-900 rounded-2xl border border-surface-800 p-6">
-              <h3 className="font-semibold text-white mb-4 flex items-center gap-2">
-                <Crown className="w-4 h-4 text-brand-400" />
-                সাবস্ক্রিপশন
-              </h3>
-              {profile?.subscription_status === 'active' ? (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between p-4 bg-brand-500/10 rounded-xl border border-brand-500/20">
-                    <div>
-                      <p className="font-semibold text-white">{profile.subscription_plan} প্ল্যান</p>
-                      <p className="text-xs text-surface-400 mt-0.5">
-                        {profile.subscription_end ? `মেয়াদ: ${new Date(profile.subscription_end).toLocaleDateString('bn-BD')}` : 'সক্রিয়'}
-                      </p>
-                    </div>
-                    <Crown className="w-6 h-6 text-brand-400" />
-                  </div>
-                  <Link to="/plans" className="flex items-center gap-2 px-5 py-2.5 bg-surface-700 hover:bg-surface-600 text-white font-semibold text-sm rounded-xl transition-colors w-fit">
-                    প্ল্যান আপডেট করুন
-                  </Link>
-                </div>
-              ) : (
-                <div className="text-center py-4">
-                  <p className="text-surface-400 text-sm mb-4">কোনো সক্রিয় সাবস্ক্রিপশন নেই</p>
-                  <Link to="/plans" className="btn-primary text-sm px-5 py-2.5">
-                    এখনই সাবস্ক্রাইব করুন
-                  </Link>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+      <div role="group" aria-label={t('nav.profile')} className="chip-row mb-8">
+        {TABS.map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={activeTab === key}
+            onClick={() => setActiveTab(key)}
+            className={`chip inline-flex items-center gap-2 ${activeTab === key ? 'chip-active' : ''}`}
+          >
+            <Icon className="h-4 w-4" />
+            {label}
+          </button>
+        ))}
       </div>
+
+      {activeTab === 'watchlist' && (
+        watchlist.length === 0 ? (
+          <EmptyState
+            icon={Bookmark}
+            title={isBangla ? 'আপনার ওয়াচলিস্ট খালি' : 'Your watchlist is empty'}
+            text={isBangla ? 'পরে দেখতে চান এমন কন্টেন্ট যোগ করুন' : 'Add titles you want to watch later'}
+          >
+            {browse}
+          </EmptyState>
+        ) : (
+          <div className={LISTING_GRID}>
+            {watchlist.map((item) => <ContentCard key={item.id} content={item.content} />)}
+          </div>
+        )
+      )}
+
+      {activeTab === 'history' && (
+        history.length === 0 ? (
+          <EmptyState
+            icon={Clock}
+            title={isBangla ? 'এখনো কিছু দেখেননি' : 'Nothing watched yet'}
+            text={isBangla ? 'যা দেখবেন, এখানে জমা থাকবে' : 'What you watch will be listed here'}
+          >
+            {browse}
+          </EmptyState>
+        ) : (
+          <div className={LISTING_GRID}>
+            {history.map((item) => (
+              <ContentCard key={item.id} content={item.content} showProgress
+                progress={item.completed ? 100 : (item.progress_seconds / ((item.content.duration_minutes || 120) * 60)) * 100} />
+            ))}
+          </div>
+        )
+      )}
+
+      {activeTab === 'settings' && (
+        <div className="grid max-w-5xl gap-4 lg:grid-cols-2 lg:items-start">
+          <section className="space-y-4 rounded-lg bg-surface-900 p-5 sm:p-6 lg:row-span-2">
+            <h2 className="section-title">{isBangla ? 'ব্যক্তিগত তথ্য' : 'Personal details'}</h2>
+            <label className="block">
+              <span className="field-label">{isBangla ? 'পূর্ণ নাম' : 'Full name'}</span>
+              <input type="text" autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} className="field !bg-surface-950" />
+            </label>
+            <label className="block">
+              <span className="field-label">{isBangla ? 'মোবাইল নম্বর' : 'Phone number'}</span>
+              <input type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01XXXXXXXXX" className="field !bg-surface-950" />
+            </label>
+            <label className="block">
+              <span className="field-label">{isBangla ? 'ইমেইল ঠিকানা' : 'Email address'}</span>
+              <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="field !bg-surface-950" />
+            </label>
+            {profileMsg && <FormMessage {...profileMsg} />}
+            <button type="button" onClick={saveProfile} disabled={savingProfile} className="btn-primary w-full disabled:opacity-60 sm:w-auto">
+              {savingProfile && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isBangla ? 'সেভ করুন' : 'Save'}
+            </button>
+          </section>
+
+          <section className="space-y-4 rounded-lg bg-surface-900 p-5 sm:p-6">
+            <h2 className="section-title">{isBangla ? 'পাসওয়ার্ড পরিবর্তন' : 'Change password'}</h2>
+            <label className="block">
+              <span className="field-label">{isBangla ? 'নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)' : 'New password (at least 6 characters)'}</span>
+              <span className="relative block">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="field !bg-surface-950 !pr-12"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? (isBangla ? 'পাসওয়ার্ড লুকান' : 'Hide password') : (isBangla ? 'পাসওয়ার্ড দেখান' : 'Show password')}
+                  className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-surface-400 hover:text-surface-50"
+                >
+                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </button>
+              </span>
+            </label>
+            {passwordMsg && <FormMessage {...passwordMsg} />}
+            <button type="button" onClick={savePassword} disabled={savingPassword} className="btn-secondary w-full disabled:opacity-60 sm:w-auto">
+              {savingPassword && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isBangla ? 'পাসওয়ার্ড পরিবর্তন করুন' : 'Change password'}
+            </button>
+          </section>
+
+          <section className="space-y-4 rounded-lg bg-surface-900 p-5 sm:p-6">
+            <h2 className="section-title">{isBangla ? 'সাবস্ক্রিপশন' : 'Subscription'}</h2>
+            {subscribed ? (
+              <p className="text-surface-200">
+                <span className="block text-lg font-semibold text-surface-50">{planName}</span>
+                {profile?.subscription_end
+                  ? `${isBangla ? 'মেয়াদ শেষ' : 'Valid until'}: ${new Date(profile.subscription_end).toLocaleDateString(isBangla ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`
+                  : (isBangla ? 'চালু আছে' : 'Active')}
+              </p>
+            ) : (
+              <p className="text-surface-200">{isBangla ? 'আপনার কোনো সাবস্ক্রিপশন চালু নেই' : 'You have no active subscription'}</p>
+            )}
+            <Link to="/plans" className={`${subscribed ? 'btn-secondary' : 'btn-primary'} w-full sm:w-auto`}>
+              {subscribed ? (isBangla ? 'প্ল্যান বদলান' : 'Change plan') : (isBangla ? 'প্ল্যান দেখুন' : 'See plans')}
+            </Link>
+          </section>
+        </div>
+      )}
     </div>
+  );
+}
+
+function FormMessage({ type, text }: { type: 'ok' | 'err'; text: string }) {
+  const Icon = type === 'ok' ? CheckCircle : AlertCircle;
+  return (
+    <p role="status" className={`flex items-center gap-2 text-sm font-medium ${type === 'ok' ? 'text-emerald-300' : 'text-brand-400'}`}>
+      <Icon className="h-4 w-4 flex-shrink-0" />
+      {text}
+    </p>
   );
 }

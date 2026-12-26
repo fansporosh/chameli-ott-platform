@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Play, Star, Clock, Calendar, Users, Heart, Share2, ListPlus, ChevronLeft, Facebook, MessageCircle, Copy, Check } from 'lucide-react';
+import { Check, ChevronLeft, Copy, Facebook, Film, MessageCircle, Play, Plus, Share2, User } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
@@ -8,6 +8,13 @@ import { recordWatch } from '../lib/watchHistory';
 import type { Content, Season, Episode, CastMember, Director, ContentWithRelations } from '../types/database';
 import VideoPlayer from '../components/VideoPlayer';
 import ContentCard from '../components/ContentCard';
+import AuthModal from '../components/AuthModal';
+import ContentMeta from '../components/ContentMeta';
+import EmptyState from '../components/EmptyState';
+import { LISTING_GRID } from '../components/ListingPage';
+import { durationLabel, FALLBACK_IMAGE, formatNumber } from '../lib/content';
+
+const HERO_HEIGHT = 'min-h-[62svh] sm:min-h-[68svh]';
 
 export default function ContentDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -21,6 +28,7 @@ export default function ContentDetailPage() {
   const [imageError, setImageError] = useState(false);
   const [showPlayer, setShowPlayer] = useState(false);
   const [selectedEpisode, setSelectedEpisode] = useState<Episode | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
 
   const isBangla = language === 'bn';
 
@@ -127,7 +135,11 @@ export default function ContentDetailPage() {
   }, [slug, user, isBangla]);
 
   const toggleWatchlist = async () => {
-    if (!user || !content) return;
+    if (!user) {
+      setAuthOpen(true);
+      return;
+    }
+    if (!content) return;
 
     if (inWatchlist) {
       await supabase
@@ -156,7 +168,9 @@ export default function ContentDetailPage() {
   };
 
   const shareOnWhatsApp = () => {
-    const text = `${content?.title} - চামেলিতে দেখুন: ${shareUrl}`;
+    const text = isBangla
+      ? `${content?.title} - চামেলিতে দেখুন: ${shareUrl}`
+      : `${content?.title} - Watch on Chameli: ${shareUrl}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     setShowShareMenu(false);
   };
@@ -164,8 +178,10 @@ export default function ContentDetailPage() {
   const copyLink = async () => {
     await navigator.clipboard.writeText(shareUrl);
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-    setShowShareMenu(false);
+    setTimeout(() => {
+      setCopied(false);
+      setShowShareMenu(false);
+    }, 1500);
   };
 
   const handlePlayVideo = (episode?: Episode) => {
@@ -178,14 +194,27 @@ export default function ContentDetailPage() {
     setShowPlayer(true);
   };
 
+  // Escape closes the player, and the page behind it stays still
+  useEffect(() => {
+    if (!showPlayer) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.fullscreenElement) setShowPlayer(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = '';
+    };
+  }, [showPlayer]);
+
   if (loading) {
     return (
-      <div className="min-h-screen">
-        <div className="h-[60vh] skeleton" />
-        <div className="max-w-5xl mx-auto px-4 py-8">
-          <div className="h-10 w-2/3 skeleton mb-4" />
-          <div className="h-6 w-1/3 skeleton mb-8" />
-          <div className="h-24 skeleton" />
+      <div className="min-h-screen" aria-hidden="true">
+        <div className={`${HERO_HEIGHT} skeleton !rounded-none`} />
+        <div className="px-4 py-8 sm:px-6 lg:px-8">
+          <div className="mb-4 h-7 w-40 skeleton" />
+          <div className="h-24 max-w-3xl skeleton" />
         </div>
       </div>
     );
@@ -193,52 +222,46 @@ export default function ContentDetailPage() {
 
   if (error || !content) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-white mb-2">{error || 'Not Found'}</h1>
-          <p className="text-surface-400 mb-6">
-            {isBangla ? 'আপনি যে কন্টেন্ট খুঁজছেন তা নেই।' : "The content you're looking for doesn't exist."}
-          </p>
-          <Link to="/" className="btn-primary">
-            {isBangla ? 'হোমে যান' : 'Go Home'}
-          </Link>
-        </div>
+      <div className="flex min-h-screen items-center justify-center pt-nav">
+        <EmptyState
+          icon={Film}
+          title={error || (isBangla ? 'কন্টেন্ট পাওয়া যায়নি' : 'Content not found')}
+          text={isBangla ? 'ঠিকানাটি ভুল হতে পারে, অথবা কন্টেন্টটি সরিয়ে নেওয়া হয়েছে।' : 'The address may be wrong, or the title has been removed.'}
+        >
+          <Link to="/" className="btn-primary">{isBangla ? 'হোমে যান' : 'Go to home'}</Link>
+        </EmptyState>
       </div>
     );
   }
 
-  const fallbackImage = 'https://images.pexels.com/photos/3314815/pexels-photo-3314815.jpeg?auto=compress&cs=tinysrgb&w=1200';
-  const duration = content.duration_minutes
-    ? `${Math.floor(content.duration_minutes / 60)}h ${content.duration_minutes % 60}m`
-    : null;
-
   const currentSeason = content.seasons?.find((s) => s.season_number === selectedSeason);
   const videoSrc = selectedEpisode?.video_url || content.video_url || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
   const videoTitle = selectedEpisode
-    ? `${content.title} - S${selectedSeason}E${selectedEpisode.episode_number}: ${selectedEpisode.title}`
+    ? `${content.title}: ${isBangla ? 'পর্ব' : 'Episode'} ${formatNumber(selectedEpisode.episode_number, isBangla)}, ${selectedEpisode.title}`
     : content.title;
+
+  const hasPeople = !!content.directors?.length || !!content.cast_members?.length;
+  const hasEpisodes = content.content_type === 'series' && !!content.seasons?.length;
 
   return (
     <div className="min-h-screen">
-      {/* Video Player Modal */}
+      {/* Player */}
       {showPlayer && (
-        <div className="fixed inset-0 z-[100] bg-black flex flex-col">
-          {/* Header */}
-          <div className="flex items-center justify-between p-4 bg-gradient-to-b from-black/80 to-transparent">
+        <div role="dialog" aria-modal="true" aria-label={videoTitle} className="fixed inset-0 z-[100] flex flex-col bg-black">
+          <div className="flex h-14 flex-shrink-0 items-center gap-2 px-2 sm:px-4">
             <button
+              type="button"
               onClick={() => setShowPlayer(false)}
-              className="flex items-center gap-2 text-white hover:text-brand-400 transition-colors"
+              aria-label={isBangla ? 'ফিরে যান' : 'Back'}
+              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg text-surface-50 hover:bg-surface-50/10"
             >
-              <ChevronLeft className="w-6 h-6" />
-              <span>{isBangla ? 'ফিরে যান' : 'Back'}</span>
+              <ChevronLeft className="h-6 w-6" />
             </button>
-            <h3 className="text-white font-medium truncate max-w-md">{videoTitle}</h3>
-            <div className="w-24" />
+            <h2 className="truncate font-semibold text-surface-50">{videoTitle}</h2>
           </div>
 
-          {/* Player */}
-          <div className="flex-1 flex items-center justify-center p-4">
-            <div className="w-full max-w-6xl">
+          <div className="flex min-h-0 flex-1 items-center justify-center pb-14">
+            <div className="w-full max-w-[calc((100svh-7rem)*16/9)]">
               <VideoPlayer
                 key={videoSrc}
                 src={videoSrc}
@@ -252,290 +275,193 @@ export default function ContentDetailPage() {
         </div>
       )}
 
-      {/* Backdrop */}
-      <div className="relative h-[50vh] sm:h-[60vh]">
-        <img
-          src={imageError ? fallbackImage : (content.poster_url || content.thumbnail_url || fallbackImage)}
-          alt={content.title}
-          className="w-full h-full object-cover"
-          onError={() => setImageError(true)}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-surface-950 via-surface-950/60 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-r from-surface-950 via-transparent to-transparent" />
-
-        {/* Play Button Overlay */}
-        <button
-          onClick={() => handlePlayVideo()}
-          className="absolute inset-0 flex items-center justify-center group"
-        >
-          <div className="w-24 h-24 rounded-full bg-brand-500/90 backdrop-blur-sm flex items-center justify-center shadow-2xl shadow-brand-500/30 group-hover:scale-110 transition-transform">
-            <Play className="w-12 h-12 text-white fill-white ml-1" />
-          </div>
-        </button>
-      </div>
-
-      {/* Content */}
-      <div className="relative -mt-48 z-10 max-w-5xl mx-auto px-4 sm:px-6">
-        <div className="flex flex-col md:flex-row gap-8">
-          {/* Poster */}
-          <div className="hidden md:block flex-shrink-0 -mt-32">
-            <div className="w-64 rounded-xl overflow-hidden shadow-2xl border border-surface-700 hover:shadow-brand-500/20 transition-shadow">
-              <img
-                src={imageError ? fallbackImage : (content.thumbnail_url || fallbackImage)}
-                alt={content.title}
-                className="w-full h-auto"
-              />
-            </div>
-          </div>
-
-          {/* Info */}
-          <div className="flex-1">
-            {/* Title */}
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-4">
-              {content.title}
-            </h1>
-
-            {/* Meta */}
-            <div className="flex flex-wrap items-center gap-3 text-sm sm:text-base text-surface-300 mb-6">
-              {content.imdb_rating && (
-                <span className="flex items-center gap-1 text-yellow-400">
-                  <Star className="w-5 h-5 fill-yellow-400" />
-                  {content.imdb_rating}
-                </span>
-              )}
-              <span className="capitalize">
-                {content.content_type === 'movie'
-                  ? (isBangla ? 'মুভি' : 'Movie')
-                  : content.content_type === 'series'
-                  ? (isBangla ? 'ওয়েব সিরিজ' : 'Web Series')
-                  : content.content_type}
-              </span>
-              {content.release_year && (
-                <span className="flex items-center gap-1">
-                  <Calendar className="w-4 h-4" />
-                  {content.release_year}
-                </span>
-              )}
-              {duration && content.content_type === 'movie' && (
-                <span className="flex items-center gap-1">
-                  <Clock className="w-4 h-4" />
-                  {duration}
-                </span>
-              )}
-              {content.rating && (
-                <span className="px-2 py-0.5 bg-surface-800 rounded text-xs">{content.rating}</span>
-              )}
-              {content.is_premium && (
-                <span className="px-2 py-0.5 bg-brand-500/20 text-brand-400 rounded text-xs font-medium">
-                  Premium
-                </span>
-              )}
-            </div>
-
-            {/* Genres */}
-            {content.genres && (
-              <div className="mb-6">
-                <span className="px-3 py-1 bg-brand-500/20 text-brand-400 rounded-full text-sm font-medium">
-                  {content.genres.name}
-                </span>
-              </div>
-            )}
-
-            {/* Actions */}
-            <div className="flex flex-wrap items-center gap-3 mb-8">
-              <button
-                onClick={() => handlePlayVideo()}
-                className="btn-primary text-lg px-8 py-4"
-              >
-                <Play className="w-5 h-5 fill-white" />
-                {t('content.watchNow')}
-              </button>
-
-              <button
-                onClick={toggleWatchlist}
-                className={`btn-secondary ${inWatchlist ? 'text-brand-400 border-brand-500' : ''}`}
-              >
-                {inWatchlist ? (
-                  <>
-                    <Heart className="w-5 h-5 fill-brand-400" />
-                    {t('content.inWatchlist')}
-                  </>
-                ) : (
-                  <>
-                    <ListPlus className="w-5 h-5" />
-                    {t('content.addToWatchlist')}
-                  </>
-                )}
-              </button>
-
-              {/* Share Button */}
-              <div className="relative">
-                <button
-                  onClick={() => setShowShareMenu(!showShareMenu)}
-                  className="btn-secondary gap-2"
-                >
-                  <Share2 className="w-5 h-5" />
-                  <span className="hidden sm:inline">{isBangla ? 'শেয়ার' : 'Share'}</span>
-                </button>
-                {showShareMenu && (
-                  <div className="absolute top-full mt-2 right-0 w-52 glass rounded-xl shadow-2xl z-50 overflow-hidden border border-surface-700 animate-fade-in">
-                    <button
-                      onClick={shareOnFacebook}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-sm text-white hover:bg-surface-800 transition-colors"
-                    >
-                      <Facebook className="w-5 h-5 text-blue-500" />
-                      Facebook-এ শেয়ার
-                    </button>
-                    <button
-                      onClick={shareOnWhatsApp}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-sm text-white hover:bg-surface-800 transition-colors"
-                    >
-                      <MessageCircle className="w-5 h-5 text-green-500" />
-                      WhatsApp-এ শেয়ার
-                    </button>
-                    <button
-                      onClick={copyLink}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-sm text-white hover:bg-surface-800 transition-colors border-t border-surface-700"
-                    >
-                      {copied ? <Check className="w-5 h-5 text-green-400" /> : <Copy className="w-5 h-5 text-surface-400" />}
-                      {copied ? (isBangla ? 'কপি হয়েছে!' : 'Copied!') : (isBangla ? 'লিংক কপি করুন' : 'Copy Link')}
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Description */}
-            {content.description && (
-              <div className="mb-8">
-                <h3 className="text-lg font-semibold text-white mb-2">
-                  {t('content.synopsis')}
-                </h3>
-                <p className="text-surface-300 leading-relaxed">{content.description}</p>
-              </div>
-            )}
-
-            {/* Directors */}
-            {content.directors && content.directors.length > 0 && (
-              <div className="mb-6">
-                <h3 className="text-lg font-semibold text-white mb-2">
-                  {content.directors.length > 1 ? t('content.directors') : t('content.director')}
-                </h3>
-                <p className="text-surface-300">{content.directors.map((d) => d.name).join(', ')}</p>
-              </div>
-            )}
-
-            {/* Cast */}
-            {content.cast_members && content.cast_members.length > 0 && (
-              <div className="mb-8">
-                <h3 className="text-lg font-semibold text-white mb-3">{t('content.cast')}</h3>
-                <div className="flex gap-4 overflow-x-auto pb-2 hide-scrollbar">
-                  {content.cast_members.map((cast) => (
-                    <div key={cast.id} className="flex-shrink-0 text-center">
-                      <div className="w-20 h-20 rounded-full overflow-hidden bg-surface-800 mb-2">
-                        {cast.image_url ? (
-                          <img src={cast.image_url} alt={cast.name} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <Users className="w-8 h-8 text-surface-600" />
-                          </div>
-                        )}
-                      </div>
-                      <p className="text-sm text-white font-medium">{cast.name}</p>
-                      {cast.character_name && (
-                        <p className="text-xs text-surface-400">{cast.character_name}</p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+      {/* Backdrop, title and actions */}
+      <section className={`relative z-10 flex items-end ${HERO_HEIGHT}`}>
+        <div className="absolute inset-0 overflow-hidden">
+          <img
+            src={imageError ? FALLBACK_IMAGE : (content.poster_url || content.thumbnail_url || FALLBACK_IMAGE)}
+            alt=""
+            className="h-full w-full object-cover"
+            onError={() => setImageError(true)}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-surface-950 via-surface-950/50 to-transparent" />
+          <div className="absolute inset-0 hidden bg-gradient-to-r from-surface-950/90 via-surface-950/30 to-transparent sm:block" />
         </div>
 
-        {/* Seasons & Episodes */}
-        {content.content_type === 'series' && content.seasons && content.seasons.length > 0 && (
-          <div className="mt-12">
-            <div className="flex items-center gap-4 mb-6">
-              <h2 className="text-2xl font-bold text-white">{t('content.episodes')}</h2>
-              {content.seasons.length > 1 && (
-                <select
-                  value={selectedSeason}
-                  onChange={(e) => setSelectedSeason(Number(e.target.value))}
-                  className="px-4 py-2 bg-surface-800 border border-surface-700 rounded-lg text-white focus:outline-none focus:border-brand-500"
-                >
-                  {content.seasons.map((s) => (
-                    <option key={s.id} value={s.season_number}>
-                      {t('content.season')} {s.season_number}
-                    </option>
+        <div className="relative w-full px-4 pt-nav sm:px-6 lg:px-8">
+          <h1
+            className="mb-3 max-w-4xl pt-8 text-4xl font-extrabold leading-[1.1] text-surface-50 sm:text-6xl lg:text-7xl"
+            style={{ fontStretch: '75%' }}
+          >
+            {content.title}
+          </h1>
+
+          <ContentMeta content={content} className="mb-6" />
+
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
+            <button type="button" onClick={() => handlePlayVideo()} className="btn-primary col-span-2">
+              <Play className="h-5 w-5 fill-current" />
+              {t('content.watchNow')}
+            </button>
+
+            <button type="button" onClick={toggleWatchlist} aria-pressed={inWatchlist} className="btn-secondary !px-3 sm:!px-6">
+              {inWatchlist ? <Check className="h-5 w-5 flex-shrink-0" /> : <Plus className="h-5 w-5 flex-shrink-0" />}
+              {isBangla ? 'ওয়াচলিস্ট' : 'Watchlist'}
+            </button>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowShareMenu(!showShareMenu)}
+                aria-expanded={showShareMenu}
+                className="btn-secondary w-full !px-3 sm:!px-6"
+              >
+                <Share2 className="h-5 w-5" />
+                {isBangla ? 'শেয়ার' : 'Share'}
+              </button>
+              {showShareMenu && (
+                <div className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-lg border border-surface-700 bg-surface-900 py-1 shadow-2xl sm:left-0 sm:right-auto">
+                  {[
+                    { icon: Facebook, label: isBangla ? 'ফেসবুকে শেয়ার করুন' : 'Share on Facebook', onClick: shareOnFacebook },
+                    { icon: MessageCircle, label: isBangla ? 'হোয়াটসঅ্যাপে শেয়ার করুন' : 'Share on WhatsApp', onClick: shareOnWhatsApp },
+                    {
+                      icon: copied ? Check : Copy,
+                      label: copied ? (isBangla ? 'লিংক কপি হয়েছে' : 'Link copied') : (isBangla ? 'লিংক কপি করুন' : 'Copy link'),
+                      onClick: copyLink,
+                    },
+                  ].map(({ icon: Icon, label, onClick }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={onClick}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-surface-50 hover:bg-surface-800"
+                    >
+                      <Icon className="h-5 w-5 flex-shrink-0 text-surface-300" />
+                      {label}
+                    </button>
                   ))}
-                </select>
+                </div>
               )}
             </div>
+          </div>
+        </div>
+      </section>
 
-            <div className="space-y-4">
-              {currentSeason?.episodes?.map((episode) => (
-                <div
-                  key={episode.id}
-                  onClick={() => handlePlayVideo(episode)}
-                  className="flex gap-4 p-4 rounded-xl bg-surface-900/50 border border-surface-800 hover:border-brand-500/50 hover:bg-surface-900 transition-all cursor-pointer group"
-                >
-                  <div className="relative w-40 sm:w-48 flex-shrink-0">
-                    <div className="aspect-video rounded-lg overflow-hidden bg-surface-800">
-                      {episode.thumbnail_url ? (
-                        <img src={episode.thumbnail_url} alt={episode.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                      ) : content.thumbnail_url ? (
-                        <img src={content.thumbnail_url} alt={episode.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-surface-800">
-                          <Play className="w-8 h-8 text-surface-600 group-hover:text-brand-500 transition-colors" />
-                        </div>
-                      )}
-                    </div>
-                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <div className="w-12 h-12 rounded-full bg-brand-500 flex items-center justify-center shadow-lg">
-                        <Play className="w-6 h-6 text-white fill-white ml-0.5" />
-                      </div>
-                    </div>
-                    <div className="absolute bottom-2 right-2 px-2 py-1 rounded bg-black/70 text-white text-xs">
-                      {episode.duration_minutes ? `${episode.duration_minutes}m` : '45m'}
-                    </div>
+      <div className={`grid gap-10 px-4 pt-10 sm:px-6 lg:gap-16 lg:px-8 ${hasPeople ? 'lg:grid-cols-[minmax(0,1fr)_20rem]' : ''}`}>
+        <div className="min-w-0 space-y-10">
+          {content.description && (
+            <section>
+              <h2 className="section-title mb-2">{t('content.synopsis')}</h2>
+              <p className="max-w-[70ch] text-base leading-relaxed text-surface-200 sm:text-lg">{content.description}</p>
+            </section>
+          )}
+
+          {hasEpisodes && (
+            <section>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="section-title">{t('content.episodes')}</h2>
+                {content.seasons!.length > 1 && (
+                  <div role="group" aria-label={t('content.season')} className="flex max-w-full gap-2 overflow-x-auto hide-scrollbar">
+                    {content.seasons!.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        aria-pressed={selectedSeason === s.season_number}
+                        onClick={() => setSelectedSeason(s.season_number)}
+                        className={`chip ${selectedSeason === s.season_number ? 'chip-active' : ''}`}
+                      >
+                        {t('content.season')} {formatNumber(s.season_number, isBangla)}
+                      </button>
+                    ))}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-brand-400 text-sm font-medium">
-                        {isBangla ? 'পর্ব' : 'Episode'} {episode.episode_number}
+                )}
+              </div>
+
+              {!currentSeason?.episodes?.length && (
+                <p className="text-surface-300">{isBangla ? 'এই সিজনের পর্ব এখনো আসেনি।' : 'No episodes in this season yet.'}</p>
+              )}
+
+              <ol className="-mx-2 space-y-1">
+                {currentSeason?.episodes?.map((episode) => (
+                  <li key={episode.id}>
+                    <button
+                      type="button"
+                      onClick={() => handlePlayVideo(episode)}
+                      className="group flex w-full items-start gap-4 rounded-lg p-2 text-left transition-colors hover:bg-surface-900"
+                    >
+                      <span className="relative block aspect-video w-32 flex-shrink-0 overflow-hidden rounded-md bg-surface-800 sm:w-48">
+                        <img
+                          src={episode.thumbnail_url || content.thumbnail_url || FALLBACK_IMAGE}
+                          alt=""
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute bottom-1.5 left-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-surface-950/80 transition-colors group-hover:bg-brand-500">
+                          <Play className="ml-0.5 h-3.5 w-3.5 fill-white text-white" />
+                        </span>
                       </span>
-                      {episode.duration_minutes && (
-                        <span className="text-surface-500 text-sm">• {episode.duration_minutes} {isBangla ? 'মিনিট' : 'min'}</span>
-                      )}
-                    </div>
-                    <h3 className="font-semibold text-white mb-2 group-hover:text-brand-400 transition-colors">{episode.title}</h3>
-                    {episode.description && (
-                      <p className="text-sm text-surface-400 line-clamp-2">{episode.description}</p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Similar Content */}
-        <div className="mt-16 mb-12">
-          <h2 className="text-2xl font-bold text-white mb-6">{t('content.similar')}</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {content.genres && (
-              <SimilarContent genreId={content.genres.id} excludeId={content.id} />
-            )}
-          </div>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap gap-x-3 text-sm text-surface-400">
+                          <span>{isBangla ? 'পর্ব' : 'Episode'} {formatNumber(episode.episode_number, isBangla)}</span>
+                          {!!episode.duration_minutes && <span>{durationLabel(episode.duration_minutes, isBangla)}</span>}
+                        </span>
+                        <span className="block text-base font-semibold text-surface-50 sm:text-lg">{episode.title}</span>
+                        {episode.description && (
+                          <span className="mt-0.5 block max-w-[65ch] text-sm leading-relaxed text-surface-300 line-clamp-2">{episode.description}</span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
         </div>
+
+        {hasPeople && (
+          <aside className="space-y-8">
+            {!!content.directors?.length && (
+              <section>
+                <h2 className="section-title mb-2">
+                  {content.directors.length > 1 ? t('content.directors') : t('content.director')}
+                </h2>
+                <p className="text-base text-surface-200">{content.directors.map((d) => d.name).join(', ')}</p>
+              </section>
+            )}
+
+            {!!content.cast_members?.length && (
+              <section>
+                <h2 className="section-title mb-3">{t('content.cast')}</h2>
+                <ul className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-1">
+                  {content.cast_members.map((cast) => (
+                    <li key={cast.id} className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-800">
+                        {cast.image_url
+                          ? <img src={cast.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                          : <User className="h-5 w-5 text-surface-500" />}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium text-surface-50">{cast.name}</span>
+                        {cast.character_name && <span className="block truncate text-sm text-surface-400">{cast.character_name}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </aside>
+        )}
       </div>
+
+      {content.genres && <SimilarContent genreId={content.genres.id} excludeId={content.id} />}
+
+      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
   );
 }
 
 function SimilarContent({ genreId, excludeId }: { genreId: string; excludeId: string }) {
+  const { t } = useLanguage();
   const [content, setContent] = useState<Content[]>([]);
 
   useEffect(() => {
@@ -551,11 +477,14 @@ function SimilarContent({ genreId, excludeId }: { genreId: string; excludeId: st
     fetch();
   }, [genreId, excludeId]);
 
+  if (content.length === 0) return <div className="pb-16" />;
+
   return (
-    <>
-      {content.map((item) => (
-        <ContentCard key={item.id} content={item} />
-      ))}
-    </>
+    <section className="px-4 pb-16 pt-14 sm:px-6 lg:px-8">
+      <h2 className="section-title mb-4">{t('content.similar')}</h2>
+      <div className={LISTING_GRID}>
+        {content.map((item) => <ContentCard key={item.id} content={item} />)}
+      </div>
+    </section>
   );
 }

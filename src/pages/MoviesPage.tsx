@@ -5,7 +5,8 @@ import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
 import { categoryFilter } from '../lib/categories';
 import type { Content, ContentCategory, Genre } from '../types/database';
-import ContentCard from '../components/ContentCard';
+import ListingPage from '../components/ListingPage';
+import { genreName } from '../lib/content';
 
 // Serves /movies, /genre/:slug and /category/:slug
 export default function MoviesPage() {
@@ -116,93 +117,42 @@ export default function MoviesPage() {
   }, [genreSlug, categorySlug, category, genres, selectedGenre, sortBy]);
 
   const isBangla = language === 'bn';
-  let heading = 'Movies';
-  let intro = 'Explore our collection of movies from classics to the latest releases';
+  let heading = isBangla ? 'মুভি' : 'Movies';
+  let intro = isBangla ? 'ক্লাসিক থেকে নতুন, সব মুভি এক জায়গায়' : 'Explore our collection of movies from classics to the latest releases';
+  const moodIntro = isBangla ? 'আপনার মনের মতো কন্টেন্ট খুঁজুন' : 'Find content that matches your mood';
   if (genreSlug) {
-    heading = pageGenre?.name || 'Genre';
-    intro = 'Find content that matches your mood';
+    heading = pageGenre ? genreName(pageGenre, isBangla) : (isBangla ? 'জনরা' : 'Genre');
+    intro = moodIntro;
   } else if (categorySlug) {
-    heading = (isBangla ? category?.name_bn : category?.name) || 'Category';
-    intro = (isBangla ? category?.description_bn : category?.description) || 'Find content that matches your mood';
+    heading = (isBangla ? category?.name_bn : category?.name) || (isBangla ? 'ক্যাটাগরি' : 'Category');
+    intro = (isBangla ? category?.description_bn : category?.description) || moodIntro;
   }
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="w-full px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl sm:text-4xl font-bold text-white mb-2 flex items-center gap-3">
-            <Film className="w-8 h-8 text-brand-500" />
-            {heading}
-          </h1>
-          <p className="text-surface-400">
-            {intro}
-          </p>
-        </div>
-
-        {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-8">
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => selectGenre(null)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                !selectedGenre
-                  ? 'bg-brand-500 text-white'
-                  : 'bg-surface-800 text-surface-300 hover:bg-surface-700'
-              }`}
-            >
-              All
-            </button>
-            {genres?.map((genre) => (
-              <button
-                key={genre.id}
-                onClick={() => selectGenre(genre)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  selectedGenre === genre.id
-                    ? 'bg-brand-500 text-white'
-                    : 'bg-surface-800 text-surface-300 hover:bg-surface-700'
-                }`}
-              >
-                {genre.name}
-              </button>
-            ))}
-          </div>
-
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="px-4 py-2 bg-surface-800 border border-surface-700 rounded-lg text-white focus:outline-none focus:border-brand-500"
-          >
-            <option value="newest">Newest First</option>
-            <option value="oldest">Oldest First</option>
-            <option value="rating">Highest Rated</option>
-            <option value="title">A-Z</option>
-          </select>
-        </div>
-
-        {/* Content Grid */}
-        {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {[...Array(10)].map((_, i) => (
-              <div key={i} className="space-y-2">
-                <div className="aspect-video skeleton rounded-xl" />
-                <div className="h-4 skeleton rounded" />
-                <div className="h-3 w-2/3 skeleton rounded" />
-              </div>
-            ))}
-          </div>
-        ) : movies.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-surface-400 text-lg">{genreSlug || categorySlug ? 'No titles found' : 'No movies found'}</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {movies.map((movie) => (
-              <ContentCard key={movie.id} content={movie} />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+    <ListingPage
+      title={heading}
+      intro={intro}
+      items={movies}
+      loading={loading}
+      emptyIcon={Film}
+      emptyTitle={isBangla ? 'এখানে এখনো কিছু নেই' : 'Nothing here yet'}
+      emptyText={isBangla ? 'অন্য জনরা বেছে দেখুন' : 'Try another genre'}
+      genres={genres || []}
+      selectedGenre={selectedGenre}
+      onSelectGenre={(id) => selectGenre(genres?.find((genre) => genre.id === id) ?? null)}
+      toolbar={
+        <select
+          aria-label={isBangla ? 'সাজান' : 'Sort by'}
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+          className="h-10 flex-shrink-0 self-start rounded-lg border border-surface-700 bg-surface-900 px-3 text-sm font-medium text-surface-50"
+        >
+          <option value="newest">{isBangla ? 'নতুন আগে' : 'Newest first'}</option>
+          <option value="oldest">{isBangla ? 'পুরোনো আগে' : 'Oldest first'}</option>
+          <option value="rating">{isBangla ? 'সেরা রেটিং' : 'Highest rated'}</option>
+          <option value="title">{isBangla ? 'নাম অনুযায়ী' : 'A to Z'}</option>
+        </select>
+      }
+    />
   );
 }

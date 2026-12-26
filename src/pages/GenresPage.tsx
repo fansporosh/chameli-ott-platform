@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Film, Ghost, Clapperboard, Award, Rocket, Heart, Laugh } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
+import { genreName } from '../lib/content';
 import { PageHeader } from '../components/ListingPage';
 import type { Genre } from '../types/database';
 import type { LucideIcon } from 'lucide-react';
@@ -68,7 +69,7 @@ export default function GenresPage() {
                 className="group flex h-20 items-center gap-4 rounded-lg bg-surface-900 px-5 hover:bg-surface-800 transition-colors"
               >
                 <Icon className="h-6 w-6 flex-shrink-0 text-surface-400 group-hover:text-surface-50 transition-colors" />
-                <span className="flex-1 text-lg font-semibold text-surface-50">{genre.name}</span>
+                <span className="flex-1 text-lg font-semibold text-surface-50">{genreName(genre, isBangla)}</span>
                 <span className="text-sm text-surface-400">
                   {isBangla ? `${count.toLocaleString('bn-BD')}টি` : `${count} titles`}
                 </span>

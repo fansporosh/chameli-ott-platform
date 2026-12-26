@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import type Hls from 'hls.js';
-import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, SkipBack, SkipForward, Settings, PictureInPicture } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, RotateCw, Settings, PictureInPicture } from 'lucide-react';
+import { useLanguage } from '../hooks/useLanguage';
 
 interface VideoPlayerProps {
   src?: string;
@@ -15,6 +16,16 @@ interface VideoPlayerProps {
   /** Live channel: treat the address as HLS unless it is clearly a video file, and show live controls. */
   live?: boolean;
 }
+
+type PlayerError = 'load' | 'unsupported' | 'channel';
+
+const ERROR_TEXT: Record<PlayerError, { bn: string; en: string }> = {
+  load: { bn: 'ভিডিওটি চালানো যাচ্ছে না', en: 'This video could not be played' },
+  unsupported: { bn: 'এই ব্রাউজারে লাইভ চ্যানেল চলে না', en: 'This browser cannot play live streams' },
+  channel: { bn: 'চ্যানেলটি এখন পাওয়া যাচ্ছে না', en: 'This channel is not available right now' },
+};
+
+const CONTROL = 'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/15 transition-colors';
 
 const DEFAULT_SRC = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
 
@@ -41,7 +52,7 @@ export default function VideoPlayer(props: VideoPlayerProps) {
   const { src = DEFAULT_SRC, title, onStart } = props;
   if (isGoogleDriveUrl(src)) {
     return (
-      <div className="relative w-full aspect-video bg-black rounded-xl overflow-hidden">
+      <div className="relative w-full aspect-video bg-black overflow-hidden">
         <iframe
           src={toGoogleDriveEmbed(src)}
           className="w-full h-full"
@@ -68,10 +79,12 @@ function NativePlayer({
   showControls: initialShowControls = true,
   live = false,
 }: VideoPlayerProps & { src: string }) {
+  const { language } = useLanguage();
+  const isBangla = language === 'bn';
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const progressRef = useRef<HTMLDivElement>(null);
   const startedRef = useRef(false);
+  const touchRef = useRef(false);
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const [playing, setPlaying] = useState(false);
@@ -83,7 +96,7 @@ function NativePlayer({
   const [showControls, setShowControls] = useState(initialShowControls);
   const [fullscreen, setFullscreen] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<PlayerError | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
@@ -105,9 +118,9 @@ function NativePlayer({
     setLoading(true);
     setPlaying(false);
 
-    const fail = (message = 'Video failed to load') => {
+    const fail = (reason: PlayerError = 'load') => {
       if (cancelled) return;
-      setError(message);
+      setError(reason);
       setLoading(false);
     };
 
@@ -124,7 +137,7 @@ function NativePlayer({
         if (video.canPlayType('application/vnd.apple.mpegurl')) {
           video.src = src;
         } else {
-          fail('This browser cannot play live streams');
+          fail('unsupported');
         }
         return;
       }
@@ -142,7 +155,7 @@ function NativePlayer({
         }
         console.error('Stream error:', data.type, data.details);
         player.destroy();
-        fail(live ? 'This channel is not available right now' : undefined);
+        fail(live ? 'channel' : 'load');
       });
       player.loadSource(src);
       player.attachMedia(video);
@@ -188,6 +201,11 @@ function NativePlayer({
       }
     };
   }, [playing, hideControlsTimeout]);
+
+  const revealControls = () => {
+    setShowControls(true);
+    hideControlsTimeout();
+  };
 
   const togglePlay = () => {
     if (!videoRef.current) return;
@@ -261,7 +279,7 @@ function NativePlayer({
   const handleError = () => {
     // While hls.js is attached (blob: source) it reports and recovers errors itself.
     if (!videoRef.current?.getAttribute('src') || videoRef.current.src.startsWith('blob:')) return;
-    setError('Video failed to load');
+    setError('load');
     setLoading(false);
   };
 
@@ -270,17 +288,11 @@ function NativePlayer({
     if (onComplete) onComplete();
   };
 
-  const seek = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!progressRef.current || !videoRef.current || !isFinite(duration)) return;
-    const rect = progressRef.current.getBoundingClientRect();
-    const percent = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    videoRef.current.currentTime = percent * duration;
-    setCurrentTime(percent * duration);
-  };
-
   const seekTo = (time: number) => {
     if (!videoRef.current) return;
-    videoRef.current.currentTime = Math.max(0, Math.min(time, duration));
+    const target = Math.max(0, Math.min(time, duration));
+    videoRef.current.currentTime = target;
+    setCurrentTime(target);
   };
 
   const skip = (seconds: number) => {
@@ -327,31 +339,58 @@ function NativePlayer({
     setShowSettings(false);
   };
 
+  // Keyboard: space or K plays and pauses, arrows skip, M mutes, F goes fullscreen
+  const handleKey = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('input, textarea, select, [contenteditable]')) return;
+    if (e.key === ' ' && target.closest('button, a')) return;
+
+    const actions: Record<string, () => void> = { ' ': togglePlay, k: togglePlay, m: toggleMute, f: toggleFullscreen };
+    if (!isLive && isFinite(duration)) {
+      actions.ArrowLeft = () => skip(-10);
+      actions.ArrowRight = () => skip(10);
+    }
+    const action = actions[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+    if (!action) return;
+    e.preventDefault();
+    action();
+    revealControls();
+  };
+  const handleKeyRef = useRef(handleKey);
+  useEffect(() => { handleKeyRef.current = handleKey; });
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => handleKeyRef.current(e);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const localDigits = (text: string) => (isBangla ? text.replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[+d]) : text);
+
   const formatTime = (seconds: number) => {
-    if (!isFinite(seconds) || isNaN(seconds)) return '0:00';
+    if (!isFinite(seconds) || isNaN(seconds)) return localDigits('0:00');
     const hrs = Math.floor(seconds / 3600);
     const mins = Math.floor((seconds % 3600) / 60);
     const secs = Math.floor(seconds % 60);
 
     if (hrs > 0) {
-      return `${hrs}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+      return localDigits(`${hrs}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`);
     }
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
+    return localDigits(`${mins}:${secs.toString().padStart(2, '0')}`);
   };
 
   const hasTimeline = duration > 0 && isFinite(duration);
+  const controlsVisible = showControls || !playing;
   const progress = hasTimeline ? (currentTime / duration) * 100 : 0;
   const bufferedPercent = hasTimeline ? (buffered / duration) * 100 : 0;
 
   return (
     <div
       ref={containerRef}
-      className="relative w-full aspect-video bg-black rounded-xl overflow-hidden group"
-      onMouseMove={() => {
-        setShowControls(true);
-        hideControlsTimeout();
-      }}
+      className="relative w-full aspect-video bg-black overflow-hidden"
+      onMouseMove={revealControls}
       onMouseLeave={() => playing && setShowControls(false)}
+      onFocus={revealControls}
     >
       {/* Video Element */}
       <video
@@ -368,158 +407,115 @@ function NativePlayer({
         onWaiting={handleWaiting}
         onCanPlay={handleCanPlay}
         onError={handleError}
-        onClick={togglePlay}
+        onPointerDown={(e) => { touchRef.current = e.pointerType === 'touch'; }}
+        onClick={() => (touchRef.current ? revealControls() : togglePlay())}
         playsInline
       />
 
-      {/* Loading Spinner */}
-      {loading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-sm">
-          <div className="w-16 h-16 border-4 border-surface-700 border-t-brand-500 rounded-full animate-spin" />
+      {/* Dims the picture behind the controls; clicks pass through to the video */}
+      <div
+        className={`pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent transition-opacity duration-300 ${
+          controlsVisible ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+
+      {loading && !error && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="h-20 w-20 animate-spin rounded-full border-4 border-white/20 border-t-white sm:h-24 sm:w-24" />
         </div>
       )}
 
-      {/* Error State */}
+      {!playing && !error && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <button
+            type="button"
+            onClick={togglePlay}
+            aria-label={isBangla ? 'চালান' : 'Play'}
+            className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-500 transition-colors hover:bg-brand-600 sm:h-[4.5rem] sm:w-[4.5rem]"
+          >
+            <Play className="ml-1 h-7 w-7 fill-white text-white sm:h-9 sm:w-9" />
+          </button>
+        </div>
+      )}
+
       {error && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/80">
-          <div className="text-center">
-            <p className="text-white text-lg mb-2">{error}</p>
-            <button
-              onClick={() => setReloadKey((k) => k + 1)}
-              className="btn-primary text-sm px-4 py-2"
-            >
-              Retry
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/85 px-4 text-center">
+          <div>
+            <p className="mb-4 text-lg font-medium text-white">{ERROR_TEXT[error][isBangla ? 'bn' : 'en']}</p>
+            <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="btn-primary !px-5 !py-2.5">
+              {isBangla ? 'আবার চেষ্টা করুন' : 'Try again'}
             </button>
           </div>
         </div>
       )}
 
-      {/* Center Play Button (when paused) */}
-      <div
-        className={`absolute inset-0 flex items-center justify-center transition-all duration-300 ${
-          playing ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        }`}
-      >
-        <button
-          onClick={togglePlay}
-          className="w-24 h-24 rounded-full bg-brand-500/90 hover:bg-brand-500 backdrop-blur-sm flex items-center justify-center shadow-2xl shadow-brand-500/30 hover:scale-110 transition-all"
-        >
-          <Play className="w-12 h-12 text-white fill-white ml-2" />
-        </button>
-      </div>
-
-      {/* Gradient Overlay */}
-      <div
-        className={`absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/40 transition-opacity duration-300 ${
-          showControls ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
-
       {/* Controls */}
       <div
-        className={`absolute bottom-0 left-0 right-0 p-4 transition-all duration-300 ${
-          showControls ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+        className={`absolute inset-x-0 bottom-0 px-2 pb-1 transition-opacity duration-300 sm:px-4 sm:pb-3 ${
+          controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
       >
-        {/* Progress Bar */}
         {!isLive && (
-          <div
-            ref={progressRef}
-            onClick={seek}
-            className="relative h-1.5 bg-surface-700/50 rounded-full mb-4 cursor-pointer group/progress hover:h-2.5 transition-all"
-          >
-            {/* Buffered */}
-            <div
-              className="absolute left-0 top-0 h-full bg-surface-500/50 rounded-full"
-              style={{ width: `${bufferedPercent}%` }}
-            />
-            {/* Progress */}
-            <div
-              className="absolute left-0 top-0 h-full bg-brand-500 rounded-full transition-all"
-              style={{ width: `${progress}%` }}
-            />
-            {/* Thumb */}
-            <div
-              className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-brand-500 rounded-full opacity-0 group-hover/progress:opacity-100 shadow-lg transition-all"
-              style={{ left: `calc(${progress}% - 8px)` }}
-            />
-            {/* Preview Tooltip */}
-            <div
-              className="absolute bottom-full mb-2 -translate-x-1/2 bg-surface-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover/progress:opacity-100 transition-opacity pointer-events-none"
-              style={{ left: `${progress}%` }}
-            >
-              {formatTime(currentTime)}
+          <div className="group/progress relative mx-2 flex h-5 items-center has-[:focus-visible]:outline has-[:focus-visible]:outline-2">
+            <div className="relative h-1 w-full rounded-full bg-white/25 transition-[height] group-hover/progress:h-1.5">
+              <div className="absolute inset-y-0 left-0 rounded-full bg-white/30" style={{ width: `${bufferedPercent}%` }} />
+              <div className="absolute inset-y-0 left-0 rounded-full bg-brand-500" style={{ width: `${progress}%` }} />
+              <div className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-500" style={{ left: `${progress}%` }} />
             </div>
+            {/* The real control, laid over the drawn bar */}
+            <input
+              type="range"
+              min={0}
+              max={hasTimeline ? duration : 0}
+              step={1}
+              value={currentTime}
+              disabled={!hasTimeline}
+              onChange={(e) => seekTo(Number(e.target.value))}
+              aria-label={isBangla ? 'ভিডিওর সময়' : 'Seek'}
+              aria-valuetext={formatTime(currentTime)}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            />
           </div>
         )}
 
-        {/* Controls Row */}
         <div className="flex items-center justify-between">
-          {/* Left Controls */}
-          <div className="flex items-center gap-2">
-            {/* Play/Pause */}
+          <div className="flex min-w-0 items-center sm:gap-1">
             <button
+              type="button"
               onClick={togglePlay}
-              className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+              aria-label={playing ? (isBangla ? 'থামান' : 'Pause') : (isBangla ? 'চালান' : 'Play')}
+              className={CONTROL}
             >
-              {playing ? (
-                <Pause className="w-6 h-6 text-white" />
-              ) : (
-                <Play className="w-6 h-6 text-white" />
-              )}
+              {playing ? <Pause className="h-6 w-6 fill-current" /> : <Play className="h-6 w-6 fill-current" />}
             </button>
 
             {!isLive && (
               <>
-                {/* Skip Back */}
-                <button
-                  onClick={() => skip(-10)}
-                  className="p-2 rounded-lg hover:bg-white/10 transition-colors group"
-                >
-                  <div className="relative">
-                    <SkipBack className="w-5 h-5 text-white" />
-                    <span className="absolute inset-0 flex items-center justify-center text-[8px] text-white font-bold">
-                      10
-                    </span>
-                  </div>
+                <button type="button" onClick={() => skip(-10)} aria-label={isBangla ? '১০ সেকেন্ড পেছনে' : 'Back 10 seconds'} className={`${CONTROL} relative`}>
+                  <RotateCcw className="h-7 w-7" strokeWidth={1.5} />
+                  <span className="absolute text-[0.625rem] font-bold">{localDigits('10')}</span>
                 </button>
-
-                {/* Skip Forward */}
-                <button
-                  onClick={() => skip(10)}
-                  className="p-2 rounded-lg hover:bg-white/10 transition-colors group"
-                >
-                  <div className="relative">
-                    <SkipForward className="w-5 h-5 text-white" />
-                    <span className="absolute inset-0 flex items-center justify-center text-[8px] text-white font-bold">
-                      10
-                    </span>
-                  </div>
+                <button type="button" onClick={() => skip(10)} aria-label={isBangla ? '১০ সেকেন্ড সামনে' : 'Forward 10 seconds'} className={`${CONTROL} relative`}>
+                  <RotateCw className="h-7 w-7" strokeWidth={1.5} />
+                  <span className="absolute text-[0.625rem] font-bold">{localDigits('10')}</span>
                 </button>
               </>
             )}
 
-            {/* Volume Control */}
             <div
-              className="flex items-center group/volume"
+              className="flex items-center"
               onMouseEnter={() => setShowVolumeSlider(true)}
               onMouseLeave={() => setShowVolumeSlider(false)}
             >
               <button
+                type="button"
                 onClick={toggleMute}
-                className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+                aria-label={muted ? (isBangla ? 'শব্দ চালু করুন' : 'Unmute') : (isBangla ? 'শব্দ বন্ধ করুন' : 'Mute')}
+                className={CONTROL}
               >
-                {muted || volume === 0 ? (
-                  <VolumeX className="w-5 h-5 text-white" />
-                ) : (
-                  <Volume2 className="w-5 h-5 text-white" />
-                )}
+                {muted || volume === 0 ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
               </button>
-              <div
-                className={`overflow-hidden transition-all duration-300 ${
-                  showVolumeSlider ? 'w-24 opacity-100' : 'w-0 opacity-0'
-                }`}
-              >
+              <div className={`hidden overflow-hidden transition-all duration-300 sm:block ${showVolumeSlider ? 'w-24 px-1 opacity-100' : 'w-0 opacity-0'}`}>
                 <input
                   type="range"
                   min="0"
@@ -527,96 +523,83 @@ function NativePlayer({
                   step="0.05"
                   value={muted ? 0 : volume}
                   onChange={handleVolumeChange}
-                  className="w-full h-1 bg-surface-600 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white"
+                  onFocus={() => setShowVolumeSlider(true)}
+                  onBlur={() => setShowVolumeSlider(false)}
+                  aria-label={isBangla ? 'শব্দের মাত্রা' : 'Volume'}
+                  className="h-1 w-full cursor-pointer accent-white"
                 />
               </div>
             </div>
 
-            {/* Time */}
             {isLive ? (
-              <div className="flex items-center gap-1.5 text-white text-xs font-bold px-2">
-                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                LIVE
-              </div>
+              <span className="flex items-center gap-2 px-2 text-sm font-semibold text-white">
+                <span className="h-2 w-2 rounded-full bg-brand-500" />
+                {isBangla ? 'লাইভ' : 'Live'}
+              </span>
             ) : (
-              <div className="flex items-center gap-1.5 text-white text-sm px-2">
-                <span className="font-medium">{formatTime(currentTime)}</span>
-                <span className="text-surface-500">/</span>
-                <span className="text-surface-400">{formatTime(duration)}</span>
-              </div>
+              <span className="whitespace-nowrap px-1 text-sm tabular-nums text-white sm:px-2">
+                {formatTime(currentTime)} / {formatTime(duration)}
+              </span>
             )}
           </div>
 
-          {/* Right Controls */}
-          <div className="flex items-center gap-2">
-            {/* Title */}
-            <div className="hidden sm:block max-w-xs truncate text-white text-sm mr-2">
-              {title}
-            </div>
+          <div className="flex flex-shrink-0 items-center sm:gap-1">
+            {fullscreen && <span className="mr-2 hidden max-w-sm truncate text-sm text-white sm:block">{title}</span>}
 
-            {/* Settings (playback speed, not meaningful for live) */}
+            {/* Playback speed, not meaningful for live */}
             {!isLive && (
               <div className="relative">
                 <button
+                  type="button"
                   onClick={() => setShowSettings(!showSettings)}
-                  className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+                  aria-label={isBangla ? 'চালানোর গতি' : 'Playback speed'}
+                  aria-expanded={showSettings}
+                  className={CONTROL}
                 >
-                  <Settings className="w-5 h-5 text-white" />
+                  <Settings className="h-5 w-5" />
                 </button>
 
-                {/* Settings Menu */}
                 {showSettings && (
-                  <div className="absolute bottom-full right-0 mb-2 w-48 bg-surface-900/95 backdrop-blur-xl rounded-xl shadow-xl border border-surface-700 overflow-hidden animate-scale-in">
-                    <div className="p-2">
-                      <p className="text-xs text-surface-400 px-3 py-2">Playback Speed</p>
-                      {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
-                        <button
-                          key={rate}
-                          onClick={() => changePlaybackRate(rate)}
-                          className={`w-full text-left px-3 py-2 text-sm rounded-lg transition-colors ${
-                            playbackRate === rate
-                              ? 'bg-brand-500/20 text-brand-400'
-                              : 'text-surface-300 hover:bg-surface-800'
-                          }`}
-                        >
-                          {rate === 1 ? 'Normal' : `${rate}x`}
-                        </button>
-                      ))}
-                    </div>
+                  <div className="absolute bottom-full right-0 mb-2 max-h-[36vw] w-44 overflow-y-auto rounded-lg border border-surface-700 bg-surface-900 py-1 shadow-xl sm:max-h-none">
+                    <p className="px-4 py-2 text-sm text-surface-400">{isBangla ? 'চালানোর গতি' : 'Playback speed'}</p>
+                    {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
+                      <button
+                        key={rate}
+                        type="button"
+                        aria-pressed={playbackRate === rate}
+                        onClick={() => changePlaybackRate(rate)}
+                        className={`w-full px-4 py-2 text-left text-sm hover:bg-surface-800 ${
+                          playbackRate === rate ? 'font-semibold text-brand-400' : 'text-surface-50'
+                        }`}
+                      >
+                        {rate === 1 ? (isBangla ? 'স্বাভাবিক' : 'Normal') : `${localDigits(String(rate))}x`}
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>
             )}
 
-            {/* Picture-in-Picture */}
             {document.pictureInPictureEnabled && (
               <button
+                type="button"
                 onClick={togglePiP}
-                className="p-2 rounded-lg hover:bg-white/10 transition-colors hidden sm:block"
+                aria-label={isBangla ? 'ছোট জানালায় দেখুন' : 'Picture in picture'}
+                className={`${CONTROL} max-sm:hidden`}
               >
-                <PictureInPicture className="w-5 h-5 text-white" />
+                <PictureInPicture className="h-5 w-5" />
               </button>
             )}
 
-            {/* Fullscreen */}
             <button
+              type="button"
               onClick={toggleFullscreen}
-              className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+              aria-label={fullscreen ? (isBangla ? 'পুরো পর্দা থেকে বের হোন' : 'Exit full screen') : (isBangla ? 'পুরো পর্দায় দেখুন' : 'Full screen')}
+              className={CONTROL}
             >
-              {fullscreen ? (
-                <Minimize className="w-5 h-5 text-white" />
-              ) : (
-                <Maximize className="w-5 h-5 text-white" />
-              )}
+              {fullscreen ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
             </button>
           </div>
-        </div>
-      </div>
-
-      {/* Keyboard Shortcuts Hint */}
-      <div className="absolute top-4 left-4 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-        <div className="text-xs text-surface-400 bg-surface-900/80 px-3 py-1.5 rounded-lg">
-          {playing ? 'Space to pause' : 'Space to play'} {isLive ? '' : '• ← → Seek '}• ↑ ↓ Volume
         </div>
       </div>
     </div>
