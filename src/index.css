@@ -8,6 +8,28 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --nav-h: 4rem;
+    --tabbar-h: 0px;
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --nav-h: 4.5rem;
+    }
+  }
+
+  /* The bottom tab bar replaces the menu button below lg */
+  @media (max-width: 1023px) {
+    :root {
+      --tabbar-h: calc(3.75rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-surface-50;
+  }
+
   * {
     @apply border-surface-800;
   }
@@ -38,11 +60,11 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-brand-500 hover:bg-brand-600 active:bg-brand-700 text-white font-semibold rounded-xl transition-all duration-200 shadow-lg shadow-brand-500/25 hover:shadow-brand-500/40 hover:scale-[1.02] active:scale-100;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-brand-500 hover:bg-brand-600 active:bg-brand-700 text-white font-semibold rounded-lg transition-colors duration-200;
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-surface-800 hover:bg-surface-700 text-white font-semibold rounded-xl transition-all duration-200 border border-surface-700 hover:border-surface-600;
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 bg-surface-50/10 hover:bg-surface-50/20 text-white font-semibold rounded-lg transition-colors duration-200;
   }
 
   .btn-ghost {
@@ -62,7 +84,33 @@
   }
 
   .section-title {
-    @apply text-xl sm:text-2xl font-bold text-white tracking-tight;
+    @apply text-xl sm:text-2xl font-bold text-surface-50 leading-snug;
+  }
+
+  .page-title {
+    @apply text-4xl sm:text-5xl font-extrabold text-surface-50 leading-tight;
+    font-stretch: 85%;
+  }
+
+  /* Swipes sideways on phones, wraps from sm up */
+  .chip-row {
+    @apply -mx-4 flex gap-2 overflow-x-auto px-4 py-1 hide-scrollbar sm:mx-0 sm:flex-wrap sm:px-0;
+  }
+
+  .chip {
+    @apply flex-shrink-0 whitespace-nowrap px-4 py-2 rounded-lg text-sm font-medium bg-surface-800 text-surface-300 hover:bg-surface-700 hover:text-white transition-colors;
+  }
+
+  .chip-active {
+    @apply bg-surface-50 text-surface-950 hover:bg-surface-50 hover:text-surface-950;
+  }
+
+  .field {
+    @apply w-full rounded-lg border border-surface-700 bg-surface-900 px-4 py-3 text-base text-surface-50 placeholder:text-surface-500 focus:border-surface-300 focus:outline-none;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-surface-200;
   }
 
   .card-hover {
@@ -111,3 +159,13 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

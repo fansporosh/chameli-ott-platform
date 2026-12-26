@@ -1,9 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Play, Info, Star, Clock, ChevronLeft, ChevronRight, Plus, Volume2, VolumeX } from 'lucide-react';
+import { Play, Info } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
+import ContentMeta from './ContentMeta';
+import { contentPath } from '../lib/content';
 import type { Content } from '../types/database';
+
+const HERO_HEIGHT = 'h-[78svh] min-h-[32rem] max-h-[56rem]';
+
+/** Movies play straight away; a series opens its page so the viewer can pick an episode. */
+const watchPath = (content: Content) =>
+  content.content_type === 'series' ? contentPath(content) : `/watch/${content.slug}`;
 
 export default function HeroSection() {
   const [featured, setFeatured] = useState<Content[]>([]);
@@ -11,7 +19,6 @@ export default function HeroSection() {
   const [loading, setLoading] = useState(true);
   const [imageError, setImageError] = useState<Record<string, boolean>>({});
   const [transitioning, setTransitioning] = useState(false);
-  const [muted] = useState(true);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const { t, language } = useLanguage();
@@ -40,7 +47,7 @@ export default function HeroSection() {
   };
 
   useEffect(() => {
-    if (featured.length === 0) return;
+    if (featured.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     startAutoPlay();
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [featured.length, currentIndex]);
@@ -60,181 +67,98 @@ export default function HeroSection() {
     }, 300);
   };
 
-  if (loading) {
-    return (
-      <div className="relative h-[75vh] sm:h-screen">
-        <div className="absolute inset-0 skeleton" />
-        <div className="absolute inset-0 bg-gradient-to-t from-surface-950 via-transparent to-transparent" />
-      </div>
-    );
-  }
+  if (loading) return <div className={`${HERO_HEIGHT} skeleton`} />;
 
-  if (featured.length === 0) return null;
+  // Nothing to feature: leave room for the fixed navbar so the page doesn't slide under it
+  if (featured.length === 0) return <div className="h-nav" aria-hidden="true" />;
 
   const current = featured[currentIndex];
   const fallback = 'https://images.pexels.com/photos/7991579/pexels-photo-7991579.jpeg?auto=compress&cs=tinysrgb&w=1600';
   const heroImage = imageError[current.id] ? fallback : (current.poster_url || current.thumbnail_url || fallback);
 
-  const contentTypeLabel = () => {
-    if (!isBangla) return current.content_type === 'movie' ? 'Movie' : current.content_type === 'series' ? 'Series' : current.content_type;
-    return current.content_type === 'movie' ? 'মুভি' : current.content_type === 'series' ? 'সিরিজ' : current.content_type;
-  };
-
   return (
-    <div className="relative h-[75vh] sm:h-screen overflow-hidden group/hero">
-      {/* Background */}
+    <section
+      aria-label={isBangla ? 'বাছাই করা কন্টেন্ট' : 'Featured titles'}
+      className={`relative ${HERO_HEIGHT} flex items-end overflow-hidden`}
+    >
       <div className={`absolute inset-0 transition-opacity duration-500 ${transitioning ? 'opacity-0' : 'opacity-100'}`}>
         <img
           key={current.id}
           src={heroImage}
-          alt={current.title}
-          className="w-full h-full object-cover object-center scale-105"
+          alt=""
+          className="h-full w-full object-cover object-center"
           onError={() => setImageError((p) => ({ ...p, [current.id]: true }))}
         />
-        {/* Multi-layer gradient for cinematic feel */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/60 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-surface-950 via-transparent to-black/30" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-surface-950 via-surface-950/40 to-transparent" />
+        <div className="absolute inset-0 hidden bg-gradient-to-r from-surface-950/90 via-surface-950/30 to-transparent sm:block" />
       </div>
 
-      {/* Content */}
-      <div className="relative h-full flex flex-col justify-end sm:justify-center pb-28 sm:pb-0">
-        <div className="w-full px-4 sm:px-6 lg:px-8">
-          <div className={`max-w-xl lg:max-w-2xl transition-all duration-500 ${transitioning ? 'opacity-0 translate-y-4' : 'opacity-100 translate-y-0'}`}>
+      <div className="relative flex w-full items-end justify-between gap-10 px-4 pb-6 pt-nav sm:px-6 sm:pb-10 lg:px-8">
+        <div className={`min-w-0 max-w-2xl transition-opacity duration-300 ${transitioning ? 'opacity-0' : 'opacity-100'}`}>
+          <h1
+            className="mb-3 text-5xl font-extrabold leading-[1.05] text-surface-50 line-clamp-3 sm:text-7xl lg:text-8xl"
+            style={{ fontStretch: '75%' }}
+          >
+            {current.title}
+          </h1>
 
-            {/* Exclusive / Genre badge */}
-            <div className="flex items-center gap-2 mb-3 sm:mb-4">
-              {current.is_premium && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold tracking-wider bg-brand-500 text-white rounded-md">
-                  PREMIUM
-                </span>
-              )}
-              {current.genres && (
-                <span className="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold tracking-wider border border-white/30 text-white/80 rounded-md backdrop-blur-sm">
-                  — {current.genres.name.toUpperCase()}
-                </span>
-              )}
-            </div>
+          <ContentMeta content={current} className="mb-3" />
 
-            {/* Title */}
-            <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold text-white leading-none mb-3 sm:mb-4 tracking-tight drop-shadow-2xl">
-              {current.title}
-            </h1>
+          {current.description && (
+            <p className="mb-6 max-w-xl text-base leading-relaxed text-surface-200 line-clamp-2 sm:line-clamp-3">
+              {current.description}
+            </p>
+          )}
 
-            {/* Meta row */}
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-sm sm:text-base text-white/75 mb-4 sm:mb-5">
-              {current.imdb_rating && (
-                <span className="flex items-center gap-1 text-yellow-400 font-semibold">
-                  <Star className="w-4 h-4 fill-yellow-400" />
-                  {current.imdb_rating}
-                </span>
-              )}
-              {current.release_year && (
-                <span className="px-2 py-0.5 rounded bg-white/10 text-white/80">{current.release_year}</span>
-              )}
-              <span className="px-2 py-0.5 rounded bg-white/10 text-white/80">{contentTypeLabel()}</span>
-              {current.duration_minutes && current.content_type === 'movie' && (
-                <span className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5" />
-                  {Math.floor(current.duration_minutes / 60)}h {current.duration_minutes % 60}m
-                </span>
-              )}
-              {current.rating && (
-                <span className="px-2 py-0.5 rounded border border-white/30 text-white/70 text-xs font-medium">{current.rating}</span>
-              )}
-            </div>
-
-            {/* Description */}
-            {current.description && (
-              <p className="text-sm sm:text-base text-white/65 mb-6 sm:mb-8 line-clamp-2 sm:line-clamp-3 leading-relaxed max-w-lg">
-                {current.description}
-              </p>
-            )}
-
-            {/* CTA Buttons */}
-            <div className="flex items-center gap-3">
-              <Link
-                to={`/${current.content_type === 'series' ? 'series' : 'movie'}/${current.slug}`}
-                className="inline-flex items-center gap-2 px-6 sm:px-8 py-3 sm:py-3.5 bg-white hover:bg-white/90 text-black font-bold text-sm sm:text-base rounded-lg transition-all duration-200 shadow-2xl hover:scale-105 active:scale-100"
-              >
-                <Play className="w-5 h-5 fill-black" />
-                {t('content.watchNow')}
-              </Link>
-              <Link
-                to={`/${current.content_type === 'series' ? 'series' : 'movie'}/${current.slug}`}
-                className="inline-flex items-center gap-2 px-5 sm:px-7 py-3 sm:py-3.5 bg-white/15 hover:bg-white/25 text-white font-semibold text-sm sm:text-base rounded-lg backdrop-blur-sm transition-all duration-200 border border-white/20"
-              >
-                <Info className="w-4.5 h-4.5 sm:w-5 sm:h-5" />
-                {t('content.moreInfo')}
-              </Link>
-              <button className="hidden sm:flex items-center justify-center w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/20 transition-all duration-200">
-                <Plus className="w-5 h-5 text-white" />
-              </button>
-            </div>
+          <div className="flex items-center gap-3">
+            <Link to={watchPath(current)} className="btn-primary flex-1 sm:flex-none">
+              <Play className="h-5 w-5 fill-current" />
+              {t('content.watchNow')}
+            </Link>
+            <Link to={contentPath(current)} className="btn-secondary flex-1 sm:flex-none">
+              <Info className="h-5 w-5" />
+              {t('content.moreInfo')}
+            </Link>
           </div>
-        </div>
-      </div>
 
-      {/* Slide Thumbnails Strip - desktop only */}
-      {featured.length > 1 && (
-        <div className="absolute bottom-6 right-6 hidden lg:flex items-end gap-2.5">
-          {featured.map((item, i) => {
-            const img = item.poster_url || item.thumbnail_url || fallback;
-            return (
+          {featured.length > 1 && (
+            <div className="-mb-2 mt-3 flex lg:hidden">
+              {featured.map((item, i) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-label={item.title}
+                  aria-current={i === currentIndex}
+                  onClick={() => { slideTo(i); startAutoPlay(); }}
+                  className="flex h-8 flex-1 items-center px-0.5"
+                >
+                  <span className={`h-1 w-full rounded-full ${i === currentIndex ? 'bg-surface-50' : 'bg-surface-50/25'}`} />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Pick another title */}
+        {featured.length > 1 && (
+          <div className="hidden flex-shrink-0 gap-2 lg:flex">
+            {featured.map((item, i) => (
               <button
                 key={item.id}
+                type="button"
+                aria-label={item.title}
+                aria-current={i === currentIndex}
                 onClick={() => { slideTo(i); startAutoPlay(); }}
-                className={`relative rounded-lg overflow-hidden transition-all duration-300 border-2 ${
-                  i === currentIndex
-                    ? 'w-24 h-14 border-brand-500 shadow-lg shadow-brand-500/40'
-                    : 'w-16 h-10 border-transparent opacity-50 hover:opacity-80'
+                className={`aspect-[2/3] w-16 overflow-hidden rounded-md transition xl:w-20 ${
+                  i === currentIndex ? 'ring-2 ring-surface-50 ring-offset-2 ring-offset-surface-950' : 'opacity-60 hover:opacity-100'
                 }`}
               >
-                <img src={img} alt={item.title} className="w-full h-full object-cover" />
+                <img src={item.thumbnail_url || item.poster_url || fallback} alt="" className="h-full w-full object-cover" />
               </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Nav arrows */}
-      {featured.length > 1 && (
-        <>
-          <button
-            onClick={() => { slideTo('prev'); startAutoPlay(); }}
-            className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-sm flex items-center justify-center transition-all duration-200 opacity-0 group-hover/hero:opacity-100 border border-white/20"
-          >
-            <ChevronLeft className="w-5 h-5 text-white" />
-          </button>
-          <button
-            onClick={() => { slideTo('next'); startAutoPlay(); }}
-            className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-sm flex items-center justify-center transition-all duration-200 opacity-0 group-hover/hero:opacity-100 border border-white/20"
-            style={{ right: '1rem' }}
-          >
-            <ChevronRight className="w-5 h-5 text-white" />
-          </button>
-        </>
-      )}
-
-      {/* Progress dots - mobile */}
-      {featured.length > 1 && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 lg:hidden flex items-center gap-1.5">
-          {featured.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => { slideTo(i); startAutoPlay(); }}
-              className={`rounded-full transition-all duration-300 ${
-                i === currentIndex ? 'w-6 h-1.5 bg-brand-500' : 'w-1.5 h-1.5 bg-white/40'
-              }`}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Muted indicator */}
-      <button className="absolute top-24 right-4 w-9 h-9 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center border border-white/20 opacity-0 group-hover/hero:opacity-100 transition-opacity">
-        {muted ? <VolumeX className="w-4 h-4 text-white" /> : <Volume2 className="w-4 h-4 text-white" />}
-      </button>
-    </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

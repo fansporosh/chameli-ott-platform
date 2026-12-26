@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet, useNavigate, Navigate } from 'react-router-dom';
 import { LayoutDashboard, Film, Radio, Tag, Users, Settings, LogOut, Menu, X, Shield, ExternalLink, FileText } from 'lucide-react';
 import { useAdmin } from '../../hooks/useAdmin';
+import Logo from '../../components/Logo';
 
 const NAV = [
   { path: '/admin/dashboard', icon: LayoutDashboard, label: 'ড্যাশবোর্ড' },
@@ -33,9 +34,7 @@ export default function AdminLayout() {
         {/* Logo */}
         <div className="flex items-center justify-between px-4 py-4 border-b border-surface-800">
           <div className="flex items-center gap-2.5">
-            <img src="/Screenshot_2026-06-06_at_9.00.08_PM-removebg-preview.png" alt="Chameli"
-              className="h-8 w-auto object-contain"
-              style={{ filter: 'brightness(0) saturate(100%) invert(48%) sepia(83%) saturate(1600%) hue-rotate(346deg) brightness(104%)' }} />
+            <Logo className="h-8" />
             <span className="text-[10px] text-brand-400 font-bold uppercase tracking-widest bg-brand-500/10 px-1.5 py-0.5 rounded">Admin</span>
           </div>
           <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-surface-400 hover:text-white">

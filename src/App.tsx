@@ -44,10 +44,14 @@ import AdminSettings from './pages/admin/AdminSettings';
 import AdminLegalPages from './pages/admin/AdminLegalPages';
 
 function Layout() {
+  const { pathname } = useLocation();
+  // The player starts at the top of the watch page, so it needs to clear the fixed navbar
+  const clearNavbar = pathname.startsWith('/watch/');
+
   return (
-    <div className="min-h-screen bg-surface-950">
+    <div className="min-h-screen bg-surface-950 pb-[var(--tabbar-h)]">
       <Navbar />
-      <main>
+      <main className={clearNavbar ? 'pt-nav' : undefined}>
         <Outlet />
       </main>
       <Footer />
