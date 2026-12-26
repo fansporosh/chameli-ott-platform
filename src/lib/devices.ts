@@ -32,13 +32,19 @@ export function deviceLabel(agent = navigator.userAgent, touchPoints = navigator
   return system ? `${browser} · ${system}` : browser;
 }
 
+export type DeviceAnswer = 'ok' | 'suspended' | 'device_limit';
+
 /**
- * Tells the database that the signed-in user is on this device, and whether a
- * video is playing. Resolves with false only when the account is suspended.
+ * Tells the database that the signed-in user is on this device. watching is true
+ * while a video plays, false when it stops and null when only the page is open.
  */
-export async function reportDevice(watching: boolean): Promise<boolean> {
+export async function reportDevice(watching: boolean | null): Promise<DeviceAnswer> {
   const { data, error } = await supabase.rpc('touch_device', {
     p_device_id: deviceId(), p_label: deviceLabel(), p_watching: watching,
   });
-  return !!error || data !== false;
+  // Never stop a viewer because a report failed
+  if (error) return 'ok';
+  // Before migration 016 the answer was false for a suspended account
+  if (data === false) return 'suspended';
+  return data === 'suspended' || data === 'device_limit' ? data : 'ok';
 }

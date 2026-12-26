@@ -1,31 +1,52 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Radio, Facebook, Instagram, Youtube, Twitter, Mail, Phone, MessageCircle } from 'lucide-react';
+import { Radio, Facebook, Instagram, Youtube, Twitter, Mail, Phone } from 'lucide-react';
 import Logo from './Logo';
 import { useLanguage } from '../hooks/useLanguage';
+import { useSiteSettings } from '../hooks/useSiteSettings';
+import { webLink } from '../lib/siteSettings';
 
-function getSettings() {
-  try {
-    const s = localStorage.getItem('chameli_site_settings');
-    return s ? JSON.parse(s) : {};
-  } catch { return {}; }
+function TikTok({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M16.6 2h-3.3v13.4a2.8 2.8 0 1 1-2.8-2.8c.3 0 .6 0 .8.1V9.3a6.2 6.2 0 1 0 5.3 6.1V8.6A7.3 7.3 0 0 0 20.9 10V6.7A4.3 4.3 0 0 1 16.6 2z" />
+    </svg>
+  );
+}
+
+function StoreButton({ url, store, caption, isBangla, children }: {
+  url: string | null; store: string; caption: string; isBangla: boolean; children: ReactNode;
+}) {
+  const className = 'flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-surface-800 border border-surface-700';
+  const label = (
+    <>
+      <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{children}</svg>
+      <div>
+        <p className="text-[10px] text-surface-400">{url ? caption : isBangla ? 'শীঘ্রই আসছে' : 'Coming soon'}</p>
+        <p className="text-sm font-semibold text-white">{store}</p>
+      </div>
+    </>
+  );
+  if (!url) return <div className={className}>{label}</div>;
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className={`${className} hover:bg-surface-700 transition-colors`}>{label}</a>
+  );
 }
 
 export default function Footer() {
   const { language } = useLanguage();
   const isBangla = language === 'bn';
-  const cfg = getSettings();
+  const { settings } = useSiteSettings();
+  const { support_email: supportEmail, support_phone: supportPhone } = settings;
+  const tagline = (isBangla ? settings.tagline : settings.tagline_en) || settings.tagline;
 
   const socials = [
-    { url: cfg.facebookUrl, Icon: Facebook },
-    { url: cfg.instagramUrl, Icon: Instagram },
-    { url: cfg.youtubeUrl, Icon: Youtube },
-    { url: cfg.twitterUrl, Icon: Twitter },
-  ].filter((s) => s.url);
-
-  const playStoreUrl = cfg.playStoreUrl || '#';
-  const appStoreUrl = cfg.appStoreUrl || '#';
-  const supportEmail = cfg.supportEmail || 'support@chameli.tv';
-  const supportPhone = cfg.supportPhone || '01608209669';
+    { name: 'Facebook', url: webLink(settings.facebook_url), Icon: Facebook },
+    { name: 'Instagram', url: webLink(settings.instagram_url), Icon: Instagram },
+    { name: 'YouTube', url: webLink(settings.youtube_url), Icon: Youtube },
+    { name: 'X', url: webLink(settings.twitter_url), Icon: Twitter },
+    { name: 'TikTok', url: webLink(settings.tiktok_url), Icon: TikTok },
+  ];
 
   return (
     <footer className="bg-surface-900">
@@ -36,23 +57,16 @@ export default function Footer() {
             <Link to="/" className="flex items-center gap-2.5 mb-4">
               <Logo />
             </Link>
+            {tagline && <p className="text-surface-200 font-semibold mb-1">{tagline}</p>}
             <p className="text-surface-400 text-sm mb-4">
               {isBangla ? 'বাংলা এন্টারটেইনমেন্টের আল্টিমেট গন্তব্য।' : 'The ultimate streaming destination for Bangla entertainment.'}
             </p>
             <div className="flex items-center gap-2">
-              {socials.length > 0 ? socials.map(({ url, Icon }, i) => (
-                <a key={i} href={url} target="_blank" rel="noreferrer" className="p-2 rounded-lg bg-surface-800 hover:bg-surface-700 transition-colors">
-                  <Icon className="w-4 h-4 text-surface-400 hover:text-white transition-colors" />
+              {socials.map(({ name, url, Icon }) => url && (
+                <a key={name} href={url} aria-label={name} target="_blank" rel="noreferrer" className="group p-2 rounded-lg bg-surface-800 hover:bg-surface-700 transition-colors">
+                  <Icon className="w-4 h-4 text-surface-400 group-hover:text-white transition-colors" />
                 </a>
-              )) : (
-                <>
-                  {[Facebook, Instagram, Youtube, Twitter].map((Icon, i) => (
-                    <a key={i} href="#" className="p-2 rounded-lg bg-surface-800 hover:bg-surface-700 transition-colors">
-                      <Icon className="w-4 h-4 text-surface-400" />
-                    </a>
-                  ))}
-                </>
-              )}
+              ))}
             </div>
           </div>
 
@@ -103,21 +117,16 @@ export default function Footer() {
           <div>
             <h4 className="font-semibold text-white mb-4 text-base">{isBangla ? 'সাপোর্ট' : 'Support'}</h4>
             <ul className="space-y-2.5">
-              <li>
+              {supportPhone && <li>
                 <a href={`tel:${supportPhone}`} className="flex items-center gap-1.5 text-surface-400 hover:text-white transition-colors text-sm">
                   <Phone className="w-3.5 h-3.5 flex-shrink-0" />{supportPhone}
                 </a>
-              </li>
-              <li>
+              </li>}
+              {supportEmail && <li>
                 <a href={`mailto:${supportEmail}`} className="flex items-center gap-1.5 text-surface-400 hover:text-white transition-colors text-sm">
                   <Mail className="w-3.5 h-3.5 flex-shrink-0" />{supportEmail}
                 </a>
-              </li>
-              <li>
-                <Link to="/contact" className="flex items-center gap-1.5 text-surface-400 hover:text-white transition-colors text-sm">
-                  <MessageCircle className="w-3.5 h-3.5" />{isBangla ? 'যোগাযোগ' : 'Contact Us'}
-                </Link>
-              </li>
+              </li>}
             </ul>
           </div>
 
@@ -149,26 +158,12 @@ export default function Footer() {
               <p className="text-surface-500 text-sm">{isBangla ? 'যেকোনো জায়গায়, যেকোনো সময় দেখুন' : 'Watch anywhere, anytime'}</p>
             </div>
             <div className="flex items-center gap-3">
-              <a href={appStoreUrl} target={appStoreUrl !== '#' ? '_blank' : undefined} rel="noreferrer"
-                className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 border border-surface-700 transition-colors">
-                <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zm-3.02-17.03c-.15 2.23-1.66 4.07-3.74 4.25.29-2.58 2.34-4.5 3.74-4.25z"/>
-                </svg>
-                <div>
-                  <p className="text-[10px] text-surface-500">{isBangla ? 'ডাউনলোড করুন' : 'Download on'}</p>
-                  <p className="text-sm font-semibold text-white">App Store</p>
-                </div>
-              </a>
-              <a href={playStoreUrl} target={playStoreUrl !== '#' ? '_blank' : undefined} rel="noreferrer"
-                className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 border border-surface-700 transition-colors">
-                <svg className="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M3.18 23.76a2.4 2.4 0 01-1.18-2.12V2.36A2.4 2.4 0 013.18.24L13.9 12 3.18 23.76zm14.24-7.88L4.96 23.04l9.96-5.76 2.5-1.4zm2.34-5.04a2.38 2.38 0 010 2.32l-2.66 1.54-3.36-3.08 3.36-3.08 2.66 1.3zM4.96.96L17.42 8.12 14.92 9.52 4.96.96z"/>
-                </svg>
-                <div>
-                  <p className="text-[10px] text-surface-500">{isBangla ? 'পাওয়া যাচ্ছে' : 'Get it on'}</p>
-                  <p className="text-sm font-semibold text-white">Google Play</p>
-                </div>
-              </a>
+              <StoreButton url={webLink(settings.app_store_url)} store="App Store" caption={isBangla ? 'ডাউনলোড করুন' : 'Download on'} isBangla={isBangla}>
+                <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zm-3.02-17.03c-.15 2.23-1.66 4.07-3.74 4.25.29-2.58 2.34-4.5 3.74-4.25z"/>
+              </StoreButton>
+              <StoreButton url={webLink(settings.play_store_url)} store="Google Play" caption={isBangla ? 'পাওয়া যাচ্ছে' : 'Get it on'} isBangla={isBangla}>
+                <path d="M3.18 23.76a2.4 2.4 0 01-1.18-2.12V2.36A2.4 2.4 0 013.18.24L13.9 12 3.18 23.76zm14.24-7.88L4.96 23.04l9.96-5.76 2.5-1.4zm2.34-5.04a2.38 2.38 0 010 2.32l-2.66 1.54-3.36-3.08 3.36-3.08 2.66 1.3zM4.96.96L17.42 8.12 14.92 9.52 4.96.96z"/>
+              </StoreButton>
             </div>
           </div>
         </div>
@@ -176,7 +171,7 @@ export default function Footer() {
         {/* Bottom */}
         <div className="mt-8 pt-6 border-t border-surface-800 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-sm text-surface-500">
-            &copy; {new Date().getFullYear()} Chameli. {isBangla ? 'সর্বস্বত্ব সংরক্ষিত।' : 'All rights reserved.'}
+            &copy; {new Date().getFullYear()} {settings.site_name}. {isBangla ? 'সর্বস্বত্ব সংরক্ষিত।' : 'All rights reserved.'}
           </p>
           <div className="flex items-center gap-4 text-xs text-surface-600">
             <Link to="/terms" className="hover:text-surface-400 transition-colors">{isBangla ? 'শর্তাবলী' : 'Terms'}</Link>
