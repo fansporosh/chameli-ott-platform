@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Colours shared with the website: the red and jasmine white of the logo on
-/// dark leaf green.
+/// Colours shared with the website: red buttons, the orange and jasmine
+/// white of the logo, on dark leaf green.
 abstract final class C {
   static const bg = Color(0xFF08110E);
   static const surface = Color(0xFF111D19);
@@ -14,6 +14,9 @@ abstract final class C {
 
   /// The brand red for small text and icons, which need more contrast.
   static const brandLight = Color(0xFFFF6F5C);
+
+  /// The orange of the logo.
+  static const logo = Color(0xFFFF7421);
   static const gold = Color(0xFFFCD34D);
   static const live = brand;
 }
@@ -121,7 +124,7 @@ class _JasminePainter extends CustomPainter {
       canvas.drawOval(Rect.fromCenter(center: const Offset(0, -6), width: 7.4, height: 10), petal);
       canvas.rotate(2 * 3.141592653589793 / 5);
     }
-    canvas.drawCircle(Offset.zero, 2.4, Paint()..color = C.brand);
+    canvas.drawCircle(Offset.zero, 2.4, Paint()..color = C.logo);
   }
 
   @override
