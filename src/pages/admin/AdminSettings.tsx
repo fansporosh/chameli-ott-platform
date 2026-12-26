@@ -1,49 +1,57 @@
-import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Save, Globe, Mail, Phone, Shield, Bell, Database, CheckCircle, Smartphone, Share2, UserCog } from 'lucide-react';
 import { useAdmin } from '../../hooks/useAdmin';
+import { useSiteSettings } from '../../hooks/useSiteSettings';
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, webLink, type SiteSettings } from '../../lib/siteSettings';
 import AdminManagers from './AdminManagers';
+import { ErrorNote } from './AdminModal';
 
-interface SiteSettings {
-  siteName: string;
-  tagline: string;
-  supportEmail: string;
-  supportPhone: string;
-  // Social links
-  facebookUrl: string;
-  youtubeUrl: string;
-  instagramUrl: string;
-  twitterUrl: string;
-  tiktokUrl: string;
-  // App links
-  playStoreUrl: string;
-  appStoreUrl: string;
-  // System
-  maintenanceMode: boolean;
-  allowFreeSignup: boolean;
-  emailNotifications: boolean;
-  maxDevices: number;
-  trialDays: number;
+const LEGACY_KEY = 'chameli_site_settings';
+const LEGACY_FIELDS: Record<string, keyof SiteSettings> = {
+  siteName: 'site_name', tagline: 'tagline', supportEmail: 'support_email', supportPhone: 'support_phone',
+  facebookUrl: 'facebook_url', youtubeUrl: 'youtube_url', instagramUrl: 'instagram_url', twitterUrl: 'twitter_url',
+  tiktokUrl: 'tiktok_url', playStoreUrl: 'play_store_url', appStoreUrl: 'app_store_url',
+};
+
+/** Text that this page used to keep in the admin's own browser only. */
+function legacySettings(): Partial<SiteSettings> {
+  try {
+    const old = JSON.parse(localStorage.getItem(LEGACY_KEY) ?? '{}');
+    return Object.fromEntries(Object.entries(LEGACY_FIELDS)
+      .filter(([from, to]) => typeof old[from] === 'string' && old[from] && old[from] !== DEFAULT_SETTINGS[to])
+      .map(([from, to]) => [to, old[from]]));
+  } catch { return {}; }
 }
 
-const DEFAULT: SiteSettings = {
-  siteName: 'Chameli',
-  tagline: 'ফিল্ম, ফান, ফুর্তি',
-  supportEmail: 'support@chameli.tv',
-  supportPhone: '01608209669',
-  facebookUrl: '',
-  youtubeUrl: '',
-  instagramUrl: '',
-  twitterUrl: '',
-  tiktokUrl: '',
-  playStoreUrl: '',
-  appStoreUrl: '',
-  maintenanceMode: false,
-  allowFreeSignup: true,
-  emailNotifications: true,
-  maxDevices: 3,
-  trialDays: 7,
-};
+const URL_FIELDS = ['facebook_url', 'youtube_url', 'instagram_url', 'twitter_url', 'tiktok_url', 'play_store_url', 'app_store_url'] as const;
+
+/** Trims the text and completes addresses typed without https://. */
+function cleaned(settings: SiteSettings): SiteSettings {
+  const next = Object.fromEntries(Object.entries(settings)
+    .map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value])) as unknown as SiteSettings;
+  for (const key of URL_FIELDS) if (next[key] && !/^[a-z][a-z\d+.-]*:/i.test(next[key])) next[key] = `https://${next[key]}`;
+  return next;
+}
+
+/** The same rules as in migration 016, in words. */
+function problem(settings: SiteSettings): string | null {
+  if (!settings.site_name || settings.site_name.length > 60) return 'সাইটের নাম ১ থেকে ৬০ অক্ষরের মধ্যে দিন।';
+  if (settings.tagline.length > 120 || settings.tagline_en.length > 120) return 'ট্যাগলাইন ১২০ অক্ষরের মধ্যে রাখুন।';
+  if (settings.support_email && !/^[^\s@?&]+@[^\s@?&]+$/.test(settings.support_email)) return 'সাপোর্ট ইমেইল ঠিক নয়।';
+  if (!/^[0-9+() -]{0,30}$/.test(settings.support_phone)) return 'ফোন নম্বর ইংরেজি সংখ্যায় লিখুন।';
+  if (URL_FIELDS.some((key) => settings[key] && !webLink(settings[key]))) return 'লিংক https:// দিয়ে শুরু হতে হবে, মাঝে ফাঁকা থাকা যাবে না।';
+  if (!Number.isInteger(settings.max_devices) || settings.max_devices < 0 || settings.max_devices > 10) return 'ডিভাইস সংখ্যা ০ থেকে ১০-এর মধ্যে দিন।';
+  return null;
+}
+
+function errorText(error: unknown): string {
+  const { code, message } = error as { code?: string; message?: string };
+  // PostgREST's code for a table that is not in the database
+  if (code === 'PGRST205') return 'ডাটাবেজে মাইগ্রেশন ০১৬ চালানো হয়নি, তাই সেটিংস সেভ করা যাচ্ছে না।';
+  if (code === '42501') return 'এই কাজের অনুমতি নেই। অ্যাডমিন হিসেবে আবার লগইন করুন।';
+  return `কাজটি করা যায়নি: ${message ?? 'আবার চেষ্টা করুন।'}`;
+}
 
 const TABS = [
   { key: 'general', label: 'সাধারণ', icon: Globe },
@@ -56,43 +64,78 @@ const TABS = [
   { key: 'system', label: 'সিস্টেম', icon: Database },
 ];
 
-function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button type="button" onClick={() => onChange(!value)}
+    <button type="button" role="switch" aria-label={label} aria-checked={value} onClick={() => onChange(!value)}
       className={`w-11 h-6 rounded-full transition-colors relative flex-shrink-0 ${value ? 'bg-brand-500' : 'bg-surface-700'}`}>
       <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ${value ? 'left-[calc(100%-1.375rem)]' : 'left-0.5'}`} />
     </button>
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div>
-      <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">{label}</label>
+    <label className="block">
+      <span className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">{label}</span>
       {children}
-    </div>
+      {hint && <span className="mt-1.5 block text-xs text-surface-400">{hint}</span>}
+    </label>
   );
 }
 
 export default function AdminSettings() {
-  const [settings, setSettings] = useState<SiteSettings>(() => {
-    try {
-      const saved = localStorage.getItem('chameli_site_settings');
-      return saved ? { ...DEFAULT, ...JSON.parse(saved) } : DEFAULT;
-    } catch { return DEFAULT; }
-  });
+  const { refresh } = useSiteSettings();
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  /** What the database holds, to send only what changed. Null until it is loaded. */
+  const [stored, setStored] = useState<SiteSettings | null>(null);
+  const [recovered, setRecovered] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const { email } = useAdmin();
   const [params, setParams] = useSearchParams();
   const activeTab = TABS.find((tab) => tab.key === params.get('tab'))?.key ?? 'general';
   const setActiveTab = (tab: string) => setParams({ tab }, { replace: true });
   const [saved, setSaved] = useState(false);
 
-  const set = (key: keyof SiteSettings, val: any) => setSettings((s) => ({ ...s, [key]: val }));
+  useEffect(() => {
+    let active = true;
+    loadSettings().then((row) => {
+      if (!active) return;
+      const legacy = row ? {} : legacySettings();
+      setStored(row ?? DEFAULT_SETTINGS);
+      setSettings({ ...(row ?? DEFAULT_SETTINGS), ...legacy });
+      setRecovered(Object.keys(legacy).length > 0);
+    }).catch((reason) => { if (active) setError(errorText(reason)); });
+    return () => { active = false; };
+  }, []);
 
-  const handleSave = () => {
-    localStorage.setItem('chameli_site_settings', JSON.stringify(settings));
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+  const set = <K extends keyof SiteSettings>(key: K, value: SiteSettings[K]) => {
+    setSettings((s) => ({ ...s, [key]: value }));
+    setSaved(false);
+  };
+
+  const handleSave = async () => {
+    if (!stored) return;
+    const next = cleaned(settings);
+    const wrong = problem(next);
+    setError(wrong);
+    if (wrong) return;
+    setSaving(true);
+    try {
+      const keys = (Object.keys(next) as (keyof SiteSettings)[]).filter((key) => next[key] !== stored[key]);
+      const row = await saveSettings(Object.fromEntries(keys.map((key) => [key, next[key]])));
+      localStorage.removeItem(LEGACY_KEY);
+      setStored(row);
+      setSettings(row);
+      setRecovered(false);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+      await refresh();
+    } catch (reason) {
+      setError(errorText(reason));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const inputClass = "w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm";
@@ -102,14 +145,21 @@ export default function AdminSettings() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-bold text-white">সাইট সেটিংস</h2>
-          <p className="text-surface-400 text-sm">Chameli OTT প্ল্যাটফর্ম কনফিগারেশন</p>
+          <p className="text-surface-400 text-sm">সেভ করলে সব দর্শকের সাইটে চালু হয়</p>
         </div>
-        {activeTab !== 'admins' && <button onClick={handleSave}
-          className={`flex items-center gap-2 px-5 py-2.5 font-semibold text-sm rounded-xl transition-all ${saved ? 'bg-emerald-500 text-white' : 'bg-brand-500 hover:bg-brand-600 text-white'}`}>
+        {activeTab !== 'admins' && <button onClick={handleSave} disabled={saving || !stored}
+          className={`disabled:opacity-50 flex items-center gap-2 px-5 py-2.5 font-semibold text-sm rounded-xl transition-all ${saved ? 'bg-emerald-500 text-white' : 'bg-brand-500 hover:bg-brand-600 text-white'}`}>
           {saved ? <CheckCircle className="w-4 h-4" /> : <Save className="w-4 h-4" />}
-          {saved ? 'সেভ হয়েছে!' : 'সেভ করুন'}
+          {saved ? 'সেভ হয়েছে!' : saving ? 'সেভ হচ্ছে…' : 'সেভ করুন'}
         </button>}
       </div>
+
+      <ErrorNote>{activeTab !== 'admins' && error}</ErrorNote>
+      {recovered && activeTab !== 'admins' && (
+        <p className="rounded-xl border border-brand-500/20 bg-brand-500/10 p-3 text-sm text-surface-200">
+          আগে শুধু এই ব্রাউজারে সেভ করা তথ্য এখানে বসানো হয়েছে। দেখে নিয়ে সেভ করলে সব দর্শক দেখতে পাবেন।
+        </p>
+      )}
 
       <div className="flex flex-col lg:flex-row gap-5">
         {/* Tabs */}
@@ -134,10 +184,13 @@ export default function AdminSettings() {
             <>
               <h3 className="font-semibold text-white mb-2">সাধারণ তথ্য</h3>
               <Field label="সাইটের নাম">
-                <input className={inputClass} value={settings.siteName} onChange={(e) => set('siteName', e.target.value)} placeholder="Chameli" />
+                <input className={inputClass} value={settings.site_name} onChange={(e) => set('site_name', e.target.value)} placeholder="Chameli" />
               </Field>
               <Field label="ট্যাগলাইন">
                 <input className={inputClass} value={settings.tagline} onChange={(e) => set('tagline', e.target.value)} placeholder="ফিল্ম, ফান, ফুর্তি" />
+              </Field>
+              <Field label="ট্যাগলাইন (ইংরেজি)" hint="নাম ও ট্যাগলাইন ফুটারে দেখা যায়, আর বদলালে ব্রাউজারের ট্যাবেও। লোগোর ছবি এতে বদলায় না।">
+                <input className={inputClass} value={settings.tagline_en} onChange={(e) => set('tagline_en', e.target.value)} placeholder="Film, Fun, Foorti" />
               </Field>
             </>
           )}
@@ -146,15 +199,15 @@ export default function AdminSettings() {
             <>
               <h3 className="font-semibold text-white mb-2">যোগাযোগের তথ্য</h3>
               <Field label="সাপোর্ট ইমেইল">
-                <input type="email" className={inputClass} value={settings.supportEmail} onChange={(e) => set('supportEmail', e.target.value)} />
+                <input type="email" className={inputClass} value={settings.support_email} onChange={(e) => set('support_email', e.target.value)} />
               </Field>
               <Field label="ফোন নম্বর">
-                <input className={inputClass} value={settings.supportPhone} onChange={(e) => set('supportPhone', e.target.value)} />
+                <input className={inputClass} value={settings.support_phone} onChange={(e) => set('support_phone', e.target.value)} />
               </Field>
               <div className="p-4 bg-surface-800 rounded-xl mt-2">
                 <p className="text-sm text-surface-300 mb-2 font-medium">বর্তমান যোগাযোগ:</p>
-                <p className="text-sm text-white flex items-center gap-2"><Mail className="w-4 h-4 text-brand-400" />{settings.supportEmail}</p>
-                <p className="text-sm text-white flex items-center gap-2 mt-1"><Phone className="w-4 h-4 text-brand-400" />{settings.supportPhone}</p>
+                <p className="text-sm text-white flex items-center gap-2"><Mail className="w-4 h-4 text-brand-400" />{settings.support_email}</p>
+                <p className="text-sm text-white flex items-center gap-2 mt-1"><Phone className="w-4 h-4 text-brand-400" />{settings.support_phone}</p>
               </div>
             </>
           )}
@@ -162,15 +215,16 @@ export default function AdminSettings() {
           {activeTab === 'social' && (
             <>
               <h3 className="font-semibold text-white mb-2">সোশ্যাল মিডিয়া লিংক</h3>
-              {[
-                { key: 'facebookUrl', label: 'Facebook URL', placeholder: 'https://facebook.com/chamelibd' },
-                { key: 'youtubeUrl', label: 'YouTube URL', placeholder: 'https://youtube.com/@chamelibd' },
-                { key: 'instagramUrl', label: 'Instagram URL', placeholder: 'https://instagram.com/chamelibd' },
-                { key: 'twitterUrl', label: 'Twitter / X URL', placeholder: 'https://x.com/chamelibd' },
-                { key: 'tiktokUrl', label: 'TikTok URL', placeholder: 'https://tiktok.com/@chamelibd' },
-              ].map((f) => (
+              <p className="text-surface-400 text-sm">যেগুলোর লিংক দেবেন, শুধু সেগুলোর আইকন ফুটারে দেখা যাবে।</p>
+              {([
+                { key: 'facebook_url', label: 'Facebook URL', placeholder: 'https://facebook.com/chamelibd' },
+                { key: 'youtube_url', label: 'YouTube URL', placeholder: 'https://youtube.com/@chamelibd' },
+                { key: 'instagram_url', label: 'Instagram URL', placeholder: 'https://instagram.com/chamelibd' },
+                { key: 'twitter_url', label: 'Twitter / X URL', placeholder: 'https://x.com/chamelibd' },
+                { key: 'tiktok_url', label: 'TikTok URL', placeholder: 'https://tiktok.com/@chamelibd' },
+              ] as const).map((f) => (
                 <Field key={f.key} label={f.label}>
-                  <input className={inputClass} value={(settings as any)[f.key]} onChange={(e) => set(f.key as any, e.target.value)} placeholder={f.placeholder} />
+                  <input className={inputClass} value={settings[f.key]} onChange={(e) => set(f.key, e.target.value)} placeholder={f.placeholder} />
                 </Field>
               ))}
             </>
@@ -179,54 +233,40 @@ export default function AdminSettings() {
           {activeTab === 'apps' && (
             <>
               <h3 className="font-semibold text-white mb-2">অ্যাপ স্টোর লিংক</h3>
-              <p className="text-surface-400 text-sm mb-4">ফুটারে অ্যাপ ডাউনলোড বাটনের জন্য লিংক দিন।</p>
+              <p className="text-surface-400 text-sm mb-4">ফুটারে অ্যাপ ডাউনলোড বাটনের জন্য লিংক দিন। লিংক না থাকলে বাটনে “শীঘ্রই আসছে” লেখা থাকবে।</p>
               <Field label="Google Play Store URL">
-                <input className={inputClass} value={settings.playStoreUrl} onChange={(e) => set('playStoreUrl', e.target.value)}
+                <input className={inputClass} value={settings.play_store_url} onChange={(e) => set('play_store_url', e.target.value)}
                   placeholder="https://play.google.com/store/apps/details?id=..." />
               </Field>
               <Field label="Apple App Store URL">
-                <input className={inputClass} value={settings.appStoreUrl} onChange={(e) => set('appStoreUrl', e.target.value)}
+                <input className={inputClass} value={settings.app_store_url} onChange={(e) => set('app_store_url', e.target.value)}
                   placeholder="https://apps.apple.com/app/..." />
               </Field>
-              {(settings.playStoreUrl || settings.appStoreUrl) && (
-                <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
-                  <p className="text-sm text-emerald-400 flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4" />
-                    লিংক সেট করা আছে — ফুটারে সক্রিয় থাকবে।
-                  </p>
-                </div>
-              )}
             </>
           )}
 
           {activeTab === 'notifications' && (
             <>
               <h3 className="font-semibold text-white mb-2">নোটিফিকেশন</h3>
-              <div className="flex items-start justify-between p-4 bg-surface-800 rounded-xl">
-                <div>
-                  <p className="text-sm font-medium text-white">ইমেইল নোটিফিকেশন</p>
-                  <p className="text-xs text-surface-400 mt-0.5">নতুন সাবস্ক্রিপশন ও নিবন্ধনের ইমেইল পান</p>
-                </div>
-                <Toggle value={settings.emailNotifications} onChange={(v) => set('emailNotifications', v)} />
-              </div>
+              <p className="p-4 bg-surface-800 rounded-xl text-sm text-surface-300">
+                ইমেইল পাঠানোর কোনো সার্ভিস এখনো সাইটের সঙ্গে যুক্ত নেই, তাই নতুন নিবন্ধন বা সাবস্ক্রিপশনের ইমেইল যায় না।
+                নতুন ব্যবহারকারীদের <Link to="/admin/users" className="text-brand-400 underline underline-offset-4">ব্যবহারকারী</Link> পেজে দেখা যাবে।
+              </p>
             </>
           )}
 
           {activeTab === 'security' && (
             <>
               <h3 className="font-semibold text-white mb-2">নিরাপত্তা</h3>
-              <Field label="প্রতি অ্যাকাউন্টে সর্বোচ্চ ডিভাইস">
-                <input type="number" min={1} max={10} className={inputClass} value={settings.maxDevices} onChange={(e) => set('maxDevices', +e.target.value)} />
+              <Field label="এক অ্যাকাউন্টে একসঙ্গে কয়টি ডিভাইসে দেখা যাবে" hint="০ দিলে কোনো সীমা নেই। সীমা পার হলে নতুন ডিভাইসে ভিডিও থেমে যাবে।">
+                <input type="number" min={0} max={10} className={inputClass} value={settings.max_devices} onChange={(e) => set('max_devices', +e.target.value)} />
               </Field>
-              <Field label="ফ্রি ট্রায়াল (দিন)">
-                <input type="number" min={0} max={30} className={inputClass} value={settings.trialDays} onChange={(e) => set('trialDays', +e.target.value)} />
-              </Field>
-              <div className="flex items-start justify-between p-4 bg-surface-800 rounded-xl">
+              <div className="flex items-start justify-between gap-4 p-4 bg-surface-800 rounded-xl">
                 <div>
-                  <p className="text-sm font-medium text-white">ফ্রি সাইনআপ</p>
-                  <p className="text-xs text-surface-400 mt-0.5">যেকেউ বিনামূল্যে নিবন্ধন করতে পারবে</p>
+                  <p className="text-sm font-medium text-white">নতুন অ্যাকাউন্ট খোলা</p>
+                  <p className="text-xs text-surface-400 mt-0.5">বন্ধ করলে দর্শকরা সাইট থেকে নতুন অ্যাকাউন্ট খুলতে পারবেন না। যাদের অ্যাকাউন্ট আছে তারা সাইন ইন করতে পারবেন।</p>
                 </div>
-                <Toggle value={settings.allowFreeSignup} onChange={(v) => set('allowFreeSignup', v)} />
+                <Toggle label="নতুন অ্যাকাউন্ট খোলা" value={settings.allow_signup} onChange={(v) => set('allow_signup', v)} />
               </div>
             </>
           )}
@@ -234,12 +274,12 @@ export default function AdminSettings() {
           {activeTab === 'system' && (
             <>
               <h3 className="font-semibold text-white mb-2">সিস্টেম</h3>
-              <div className="flex items-start justify-between p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
+              <div className="flex items-start justify-between gap-4 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
                 <div>
                   <p className="text-sm font-medium text-white">মেইনটেনেন্স মোড</p>
-                  <p className="text-xs text-surface-400 mt-0.5">চালু করলে সাইট ব্যবহারকারীদের জন্য বন্ধ থাকবে</p>
+                  <p className="text-xs text-surface-400 mt-0.5">চালু করলে দর্শকরা শুধু “সাইটের কাজ চলছে” লেখা পেজ দেখবেন। অ্যাডমিনরা লগইন করা অবস্থায় পুরো সাইট দেখতে পারবেন।</p>
                 </div>
-                <Toggle value={settings.maintenanceMode} onChange={(v) => set('maintenanceMode', v)} />
+                <Toggle label="মেইনটেনেন্স মোড" value={settings.maintenance_mode} onChange={(v) => set('maintenance_mode', v)} />
               </div>
               <div className="p-4 bg-surface-800 rounded-xl">
                 <p className="text-sm font-semibold text-white mb-2">অ্যাডমিন তথ্য</p>

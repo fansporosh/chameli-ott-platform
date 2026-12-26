@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Outlet, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Outlet, Link, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 
 function ScrollToTop() {
@@ -9,7 +9,9 @@ function ScrollToTop() {
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { LanguageProvider, useLanguage } from './hooks/useLanguage';
 import { suspendedText } from './lib/account';
-import { AdminProvider } from './hooks/useAdmin';
+import { AdminProvider, useAdmin } from './hooks/useAdmin';
+import { useSiteSettings } from './hooks/useSiteSettings';
+import MaintenancePage from './pages/MaintenancePage';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import HomePage from './pages/HomePage';
@@ -49,6 +51,26 @@ import AdminSettings from './pages/admin/AdminSettings';
 import AdminLegalPages from './pages/admin/AdminLegalPages';
 
 function Layout() {
+  const { settings } = useSiteSettings();
+  const { isAdmin, loading } = useAdmin();
+  const { language } = useLanguage();
+
+  if (settings.maintenance_mode && !isAdmin) {
+    return loading ? <div className="min-h-screen bg-surface-950" /> : <MaintenancePage />;
+  }
+  return (
+    <>
+      <SiteLayout />
+      {settings.maintenance_mode && (
+        <Link to="/admin/settings?tab=system" className="fixed bottom-[calc(var(--tabbar-h)+1rem)] left-4 z-40 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-2xl hover:bg-brand-600">
+          {language === 'bn' ? 'মেইনটেনেন্স মোড চালু, শুধু অ্যাডমিনরা সাইট দেখছেন' : 'Maintenance mode is on. Only admins see the site.'}
+        </Link>
+      )}
+    </>
+  );
+}
+
+function SiteLayout() {
   const { pathname } = useLocation();
   const { suspended } = useAuth();
   const { language } = useLanguage();
