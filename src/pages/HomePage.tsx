@@ -8,7 +8,7 @@ import JasmineMark from '../components/JasmineMark';
 import HeroSection from '../components/HeroSection';
 import ContentRow, { SectionHeader, ROW_SCROLLER } from '../components/ContentRow';
 import { CATEGORY_ITEMS } from '../lib/navigation';
-import { contentPath, FALLBACK_IMAGE } from '../lib/content';
+import { contentPath, FALLBACK_IMAGE, contentTitle } from '../lib/content';
 
 const PLAN_BENEFITS = [
   { bn: 'মোবাইল, ট্যাবলেট, টিভি ও কম্পিউটারে দেখুন', en: 'Watch on mobile, tablet, TV and computer' },
@@ -113,12 +113,12 @@ export default function HomePage() {
                   <span className="relative block aspect-[2/3] w-28 overflow-hidden rounded-lg bg-surface-900 sm:w-36">
                     <img
                       src={item.thumbnail_url || FALLBACK_IMAGE}
-                      alt={item.title}
+                      alt={contentTitle(item, isBangla)}
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                     <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-surface-950 to-transparent px-2.5 pb-2 pt-8 text-sm font-semibold leading-tight text-surface-50 line-clamp-2">
-                      {item.title}
+                      {contentTitle(item, isBangla)}
                     </span>
                   </span>
                 </Link>

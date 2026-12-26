@@ -13,6 +13,9 @@ export interface Content {
   title: string;
   slug: string;
   description: string | null;
+  /** Missing until migration 011 has run */
+  title_en?: string | null;
+  description_en?: string | null;
   content_type: ContentType;
   thumbnail_url: string | null;
   poster_url: string | null;
@@ -43,6 +46,8 @@ export interface Episode {
   episode_number: number;
   title: string;
   description: string | null;
+  title_en?: string | null;
+  description_en?: string | null;
   thumbnail_url: string | null;
   video_url: string | null;
   duration_minutes: number | null;

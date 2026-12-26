@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Play, Info, Star, Crown } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
-import { contentPath, contentTypeLabel } from '../lib/content';
+import { contentPath, contentTypeLabel, contentDescription, contentTitle, genreName } from '../lib/content';
 import type { Content } from '../types/database';
 
 const HERO_HEIGHT = 'h-[78svh] min-h-[32rem] max-h-[56rem]';
@@ -100,7 +100,7 @@ export default function HeroSection() {
             className="mb-3 text-5xl font-extrabold leading-[1.05] text-surface-50 line-clamp-3 sm:text-7xl lg:text-8xl"
             style={{ fontStretch: '75%' }}
           >
-            {current.title}
+            {contentTitle(current, isBangla)}
           </h1>
 
           <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-base text-surface-200">
@@ -117,7 +117,7 @@ export default function HeroSection() {
               </span>
             )}
             <span>{contentTypeLabel(current.content_type, isBangla)}</span>
-            {current.genres && <span>{current.genres.name}</span>}
+            {current.genres && <span>{genreName(current.genres, isBangla)}</span>}
             {current.release_year && <span>{current.release_year}</span>}
             {current.duration_minutes && current.content_type === 'movie' && (
               <span>{isBangla ? `${hours} ঘ. ${minutes} মি.` : `${hours}h ${minutes}m`}</span>
@@ -127,9 +127,9 @@ export default function HeroSection() {
             )}
           </div>
 
-          {current.description && (
+          {contentDescription(current, isBangla) && (
             <p className="mb-6 max-w-xl text-base leading-relaxed text-surface-200 line-clamp-2 sm:line-clamp-3">
-              {current.description}
+              {contentDescription(current, isBangla)}
             </p>
           )}
 
@@ -150,7 +150,7 @@ export default function HeroSection() {
                 <button
                   key={item.id}
                   type="button"
-                  aria-label={item.title}
+                  aria-label={contentTitle(item, isBangla)}
                   aria-current={i === currentIndex}
                   onClick={() => { slideTo(i); startAutoPlay(); }}
                   className="flex h-8 flex-1 items-center px-0.5"
@@ -169,7 +169,7 @@ export default function HeroSection() {
               <button
                 key={item.id}
                 type="button"
-                aria-label={item.title}
+                aria-label={contentTitle(item, isBangla)}
                 aria-current={i === currentIndex}
                 onClick={() => { slideTo(i); startAutoPlay(); }}
                 className={`aspect-[2/3] w-16 overflow-hidden rounded-md transition xl:w-20 ${

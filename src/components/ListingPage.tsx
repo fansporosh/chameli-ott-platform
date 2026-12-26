@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import ContentCard from './ContentCard';
 import { useLanguage } from '../hooks/useLanguage';
 import type { Content, Genre } from '../types/database';
+import { genreName } from '../lib/content';
 
 export const LISTING_GRID = 'grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4 xl:grid-cols-5';
 
@@ -51,7 +52,7 @@ export default function ListingPage({
           aria-label={isBangla ? 'জনরা' : 'Genre'}
           className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 py-1 hide-scrollbar sm:mx-0 sm:mb-8 sm:flex-wrap sm:px-0"
         >
-          {[{ id: null, name: isBangla ? 'সব' : 'All' }, ...genres].map((genre) => (
+          {[{ id: null, slug: '', name: isBangla ? 'সব' : 'All' }, ...genres].map((genre) => (
             <button
               key={genre.id ?? 'all'}
               type="button"
@@ -59,7 +60,7 @@ export default function ListingPage({
               onClick={() => onSelectGenre(genre.id)}
               className={`chip ${selectedGenre === genre.id ? 'chip-active' : ''}`}
             >
-              {genre.name}
+              {genreName(genre, isBangla)}
             </button>
           ))}
         </div>

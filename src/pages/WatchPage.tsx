@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Star, Clock, Loader2 } from 'lucide-react';
+import GenreName from '../components/GenreName';
+import { localized } from '../lib/content';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
@@ -12,10 +14,11 @@ export default function WatchPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { language } = useLanguage();
-  const [content, setContent] = useState<Content | null>(null);
+  const [storedContent, setContent] = useState<Content | null>(null);
   const [loading, setLoading] = useState(true);
 
   const isBangla = language === 'bn';
+  const content = storedContent && localized(storedContent, isBangla);
 
   useEffect(() => {
     const fetchContent = async () => {
@@ -125,7 +128,7 @@ export default function WatchPage() {
                 </span>
               )}
               {content.release_year && <span>{content.release_year}</span>}
-              {content.genres && <span>{content.genres.name}</span>}
+              {content.genres && <span><GenreName genre={content.genres} /></span>}
               {content.duration_minutes && (
                 <span className="flex items-center gap-1">
                   <Clock className="w-4 h-4" />

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Search, X, Loader2, Clock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
-import { contentPath, contentTypeLabel } from '../lib/content';
+import { contentPath, contentTypeLabel, contentTitle } from '../lib/content';
 import type { Content } from '../types/database';
 
 interface SearchModalProps {
@@ -45,11 +45,15 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
 
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      const search = (columns: string[]) => supabase
         .from('content')
         .select('*, genres(*)')
-        .or(`title.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`)
+        .or(columns.map((column) => `${column}.ilike.%${searchQuery}%`).join(','))
         .limit(10);
+
+      let { data, error } = await search(['title', 'description', 'title_en', 'description_en']);
+      // The English columns are missing until migration 011 has run
+      if (error) ({ data, error } = await search(['title', 'description']));
 
       if (!error && data) {
         setResults(data as Content[]);
@@ -127,13 +131,13 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
                     {item.thumbnail_url && (
                       <img
                         src={item.thumbnail_url}
-                        alt={item.title}
+                        alt={contentTitle(item, isBangla)}
                         className="w-full h-full object-cover"
                       />
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h4 className="font-medium text-white truncate">{item.title}</h4>
+                    <h4 className="font-medium text-white truncate">{contentTitle(item, isBangla)}</h4>
                     <p className="flex gap-2.5 text-sm text-surface-400">
                       <span>{contentTypeLabel(item.content_type, isBangla)}</span>
                       {item.release_year && <span>{item.release_year}</span>}

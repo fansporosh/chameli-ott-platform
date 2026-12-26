@@ -1,28 +1,31 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Play, Star, Clock, Calendar, Users, Heart, Share2, ListPlus, ChevronLeft, Facebook, MessageCircle, Copy, Check } from 'lucide-react';
+import GenreName from '../components/GenreName';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import type { Content, Season, Episode, CastMember, Director, ContentWithRelations } from '../types/database';
 import VideoPlayer from '../components/VideoPlayer';
 import ContentCard from '../components/ContentCard';
-import { contentTypeLabel } from '../lib/content';
+import { contentDescription, contentTitle, contentTypeLabel, localized } from '../lib/content';
 
 export default function ContentDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const { user } = useAuth();
   const { t, language } = useLanguage();
-  const [content, setContent] = useState<ContentWithRelations | null>(null);
+  const [storedContent, setContent] = useState<ContentWithRelations | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [inWatchlist, setInWatchlist] = useState(false);
   const [selectedSeason, setSelectedSeason] = useState<number>(1);
   const [imageError, setImageError] = useState(false);
   const [showPlayer, setShowPlayer] = useState(false);
-  const [selectedEpisode, setSelectedEpisode] = useState<Episode | null>(null);
+  const [storedEpisode, setSelectedEpisode] = useState<Episode | null>(null);
 
   const isBangla = language === 'bn';
+  const content = storedContent && localized(storedContent, isBangla);
+  const selectedEpisode = storedEpisode && localized(storedEpisode, isBangla);
 
   useEffect(() => {
     const fetchContent = async () => {
@@ -152,7 +155,9 @@ export default function ContentDetailPage() {
   };
 
   const shareOnWhatsApp = () => {
-    const text = `${content?.title} - চামেলিতে দেখুন: ${shareUrl}`;
+    const text = isBangla
+      ? `${content?.title} - চামেলিতে দেখুন: ${shareUrl}`
+      : `${content?.title} - watch on Chameli: ${shareUrl}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     setShowShareMenu(false);
   };
@@ -210,7 +215,7 @@ export default function ContentDetailPage() {
   const currentSeason = content.seasons?.find((s) => s.season_number === selectedSeason);
   const videoSrc = selectedEpisode?.video_url || content.video_url || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
   const videoTitle = selectedEpisode
-    ? `${content.title} - S${selectedSeason?.season_number}E${selectedEpisode.episode_number}: ${selectedEpisode.title}`
+    ? `${content.title} - S${selectedSeason}E${selectedEpisode.episode_number}: ${selectedEpisode.title}`
     : content.title;
 
   return (
@@ -328,7 +333,7 @@ export default function ContentDetailPage() {
             {content.genres && (
               <div className="mb-6">
                 <span className="px-3 py-1 bg-brand-500/20 text-brand-400 rounded-full text-sm font-medium">
-                  {content.genres.name}
+                  <GenreName genre={content.genres} />
                 </span>
               </div>
             )}
@@ -475,9 +480,9 @@ export default function ContentDetailPage() {
                   <div className="relative w-40 sm:w-48 flex-shrink-0">
                     <div className="aspect-video rounded-lg overflow-hidden bg-surface-800">
                       {episode.thumbnail_url ? (
-                        <img src={episode.thumbnail_url} alt={episode.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                        <img src={episode.thumbnail_url} alt={contentTitle(episode, isBangla)} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                       ) : content.thumbnail_url ? (
-                        <img src={content.thumbnail_url} alt={episode.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                        <img src={content.thumbnail_url} alt={contentTitle(episode, isBangla)} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center bg-surface-800">
                           <Play className="w-8 h-8 text-surface-600 group-hover:text-brand-500 transition-colors" />
@@ -502,9 +507,9 @@ export default function ContentDetailPage() {
                         <span className="text-surface-500 text-sm">• {episode.duration_minutes} {isBangla ? 'মিনিট' : 'min'}</span>
                       )}
                     </div>
-                    <h3 className="font-semibold text-white mb-2 group-hover:text-brand-400 transition-colors">{episode.title}</h3>
-                    {episode.description && (
-                      <p className="text-sm text-surface-400 line-clamp-2">{episode.description}</p>
+                    <h3 className="font-semibold text-white mb-2 group-hover:text-brand-400 transition-colors">{contentTitle(episode, isBangla)}</h3>
+                    {contentDescription(episode, isBangla) && (
+                      <p className="text-sm text-surface-400 line-clamp-2">{contentDescription(episode, isBangla)}</p>
                     )}
                   </div>
                 </div>

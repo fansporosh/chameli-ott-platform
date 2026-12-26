@@ -3,6 +3,7 @@ import { Film } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import type { Content, Genre } from '../types/database';
 import ContentCard from '../components/ContentCard';
+import GenreName from '../components/GenreName';
 
 export default function MoviesPage() {
   const [movies, setMovies] = useState<Content[]>([]);
@@ -92,7 +93,7 @@ export default function MoviesPage() {
                     : 'bg-surface-800 text-surface-300 hover:bg-surface-700'
                 }`}
               >
-                {genre.name}
+                <GenreName genre={genre} />
               </button>
             ))}
           </div>

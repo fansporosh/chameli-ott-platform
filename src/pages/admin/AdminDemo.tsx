@@ -38,11 +38,15 @@ export default function AdminDemo() {
   };
 
   const add = () => run('add', async () => {
-    const { added, categoriesLinked } = await addDemoContent();
+    const { added, englishSaved, categoriesLinked } = await addDemoContent();
+    const problems = [
+      !englishSaved && 'ইংরেজি নাম ও বিবরণ যোগ করা যায়নি, ডাটাবেসে 011 মাইগ্রেশন লাগবে।',
+      !categoriesLinked && 'অরিজিনালস, ডাব করা কন্টেন্ট, কিডস ও টিভি শো ক্যাটাগরিতে যোগ করা যায়নি, ডাটাবেসে 010 মাইগ্রেশন লাগবে।',
+    ].filter(Boolean);
     const text = `${bn(added)}টি ডেমো টাইটেল সাইটে যোগ হয়েছে।`;
-    return categoriesLinked
+    return problems.length === 0
       ? { ok: true, text }
-      : { ok: false, text: `${text} তবে অরিজিনালস, ডাব করা কন্টেন্ট, কিডস ও টিভি শো ক্যাটাগরিতে যোগ করা যায়নি। ডাটাবেসে 010 মাইগ্রেশন বসিয়ে ডেমো মুছে আবার যোগ করুন।` };
+      : { ok: false, text: `${text} তবে ${problems.join(' ')} মাইগ্রেশন বসিয়ে ডেমো মুছে আবার যোগ করুন।` };
   });
 
   const remove = () => run('remove', async () => ({

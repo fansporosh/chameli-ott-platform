@@ -3,7 +3,7 @@ import { Clock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
 import ListingPage from '../components/ListingPage';
-import { FALLBACK_IMAGE } from '../lib/content';
+import { FALLBACK_IMAGE, contentDescription, contentTitle, genreName } from '../lib/content';
 import type { Content } from '../types/database';
 
 export default function ComingSoonPage() {
@@ -41,12 +41,12 @@ export default function ComingSoonPage() {
         {items.map((item) => (
           <article key={item.id}>
             <img src={item.thumbnail_url || FALLBACK_IMAGE} alt="" loading="lazy" className="aspect-video w-full rounded-lg bg-surface-900 object-cover" />
-            <h2 className="mt-3 truncate text-xl font-bold text-surface-50">{item.title}</h2>
+            <h2 className="mt-3 truncate text-xl font-bold text-surface-50">{contentTitle(item, isBangla)}</h2>
             <p className="flex gap-2.5 text-sm text-surface-400">
               {item.release_year && <span>{item.release_year}</span>}
-              {item.genres && <span>{item.genres.name}</span>}
+              {item.genres && <span>{genreName(item.genres, isBangla)}</span>}
             </p>
-            {item.description && <p className="mt-1.5 text-base text-surface-300 line-clamp-2">{item.description}</p>}
+            {contentDescription(item, isBangla) && <p className="mt-1.5 text-base text-surface-300 line-clamp-2">{contentDescription(item, isBangla)}</p>}
           </article>
         ))}
       </div>
