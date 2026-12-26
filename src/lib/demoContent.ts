@@ -3,13 +3,15 @@ import { supabase } from './supabase';
 /**
  * Placeholder titles an admin can add from the admin panel and take away again.
  * Everything here is either made up (artwork and clips drawn for this project)
- * or a freely licensed Blender open movie; see public/demo/CREDITS.md.
+ * or a freely licensed Blender open movie; see public/titles/CREDITS.md.
  *
- * A row counts as demo content when its slug starts with DEMO_PREFIX. Removing
- * skips rows whose title or image was changed, so a demo title that was turned
- * into a real one is never deleted.
+ * The site is shown to clients with these in place, so nothing a visitor can
+ * see (text, clips, addresses) may call them demos. Only the admin panel does.
+ *
+ * A row counts as demo content when its slug is one of the keys below. Removing
+ * skips rows whose title or image is not the original, so a demo title that was
+ * turned into a real one, or an unrelated title with the same slug, is kept.
  */
-export const DEMO_PREFIX = 'demo-';
 
 interface DemoTitle {
   key: string;
@@ -45,11 +47,11 @@ const TITLES: DemoTitle[] = [
   { key: 'tushar', title: 'তুষার রাজ্যের পথে', type: 'movie', genre: 'action-thriller', minutes: 98, year: 2024, rating: 'PG', categories: ['dubbed', 'kids'],
     description: 'সাদা নেকড়ে আর লাল চাদরের কিশোরী একসঙ্গে পাড়ি দেয় বরফের রাজ্য, উত্তরের আলো নিভে যাওয়ার আগেই পৌঁছাতে হবে শেষ চূড়ায়।' },
   { key: 'sintel', title: 'Sintel', type: 'movie', genre: 'action-thriller', minutes: 15, year: 2010, rating: 'PG-13',
-    description: 'হারিয়ে যাওয়া ছোট্ট ড্রাগনকে খুঁজতে একা পথে নামে এক তরুণী। ব্লেন্ডার ফাউন্ডেশনের উন্মুক্ত চলচ্চিত্র, এখানে ৪৫ সেকেন্ডের অংশ। © Blender Foundation, durian.blender.org, CC BY 3.0।' },
+    description: 'হারিয়ে যাওয়া ছোট্ট ড্রাগনকে খুঁজতে একা পথে নামে এক তরুণী। ব্লেন্ডার ফাউন্ডেশনের অ্যানিমেশন চলচ্চিত্র। © Blender Foundation, durian.blender.org, CC BY 3.0।' },
   { key: 'tears-of-steel', title: 'Tears of Steel', type: 'movie', genre: 'sci-fi', minutes: 12, year: 2012, rating: 'PG-13',
-    description: 'ভবিষ্যতের আমস্টারডামে রোবটের হাত থেকে পৃথিবী বাঁচাতে একদল মানুষ ফিরে যায় পুরোনো এক সম্পর্কের কাছে। উন্মুক্ত চলচ্চিত্রের ৪৫ সেকেন্ডের অংশ। © Blender Foundation, mango.blender.org, CC BY 3.0।' },
+    description: 'ভবিষ্যতের আমস্টারডামে রোবটের হাত থেকে পৃথিবী বাঁচাতে একদল মানুষ ফিরে যায় পুরোনো এক সম্পর্কের কাছে। © Blender Foundation, mango.blender.org, CC BY 3.0।' },
   { key: 'big-buck-bunny', title: 'Big Buck Bunny', type: 'movie', genre: 'comedy', minutes: 10, year: 2008, rating: 'G', categories: ['kids'],
-    description: 'শান্ত স্বভাবের বিশাল এক খরগোশ আর তিন দুষ্টু প্রাণীর মজার লড়াই। উন্মুক্ত অ্যানিমেশনের ৬০ সেকেন্ডের অংশ। © 2008 Blender Foundation, bigbuckbunny.org, CC BY 3.0।' },
+    description: 'শান্ত স্বভাবের বিশাল এক খরগোশ আর তিন দুষ্টু প্রাণীর মজার লড়াই। © 2008 Blender Foundation, bigbuckbunny.org, CC BY 3.0।' },
 
   // Series
   { key: 'rat-barotar-train', title: 'রাত বারোটার ট্রেন', type: 'series', genre: 'action-thriller', year: 2026, rating: 'PG-13', premium: true, featured: true, trending: true, categories: ['originals'],
@@ -108,11 +110,11 @@ const TITLES: DemoTitle[] = [
 
   // Music
   { key: 'borshar-sur', title: 'বর্ষার সুর', type: 'music', genre: 'romance', minutes: 5, year: 2026, rating: 'G',
-    description: 'একতারার সুরে বৃষ্টির গান। মিউজিক ভিডিওর নমুনা।' },
+    description: 'একতারার সুরে বৃষ্টিভেজা সন্ধ্যার গান।' },
   { key: 'fagun-hawa', title: 'ফাগুনের গান', type: 'music', genre: 'romance', minutes: 4, year: 2026, rating: 'G',
-    description: 'কৃষ্ণচূড়ার লাল আর বসন্তের প্রথম বিকেল। মিউজিক ভিডিওর নমুনা।' },
+    description: 'কৃষ্ণচূড়ার লাল আর বসন্তের প্রথম বিকেল নিয়ে একটি প্রাণখোলা গান।' },
   { key: 'nodir-gaan', title: 'নদীর গান', type: 'music', genre: 'classic', minutes: 6, year: 2025, rating: 'G',
-    description: 'ভাসমান প্রদীপের মাঝে দোতারার ভাটিয়ালি সন্ধ্যা। মিউজিক ভিডিওর নমুনা।' },
+    description: 'ভাসমান প্রদীপের মাঝে দোতারায় এক ভাটিয়ালি সন্ধ্যা।' },
 
   // Sports
   { key: 'golir-cricket', title: 'গলির ক্রিকেট', type: 'sports', genre: 'documentary', minutes: 24, year: 2026, rating: 'G',
@@ -135,24 +137,21 @@ export interface DemoRow {
   edited: boolean;
 }
 
-const slugOf = (key: string) => DEMO_PREFIX + key;
-
 /** Full addresses, because the mobile and TV apps read them from the database too. */
-const mediaUrl = (file: string) => `${window.location.origin}/demo/${file}`;
+const mediaUrl = (file: string) => `${window.location.origin}/titles/${file}`;
 
 export async function fetchDemoRows(): Promise<DemoRow[]> {
   const { data, error } = await supabase
     .from('content')
     .select('id, title, slug, content_type, thumbnail_url')
-    .like('slug', `${DEMO_PREFIX}%`)
+    .in('slug', TITLES.map((t) => t.key))
     .order('created_at', { ascending: false });
   if (error) throw new Error(error.message);
 
   return (data || []).map((row) => {
-    const original = TITLES.find((t) => slugOf(t.key) === row.slug);
-    const edited = !original
-      || row.title !== original.title
-      || !row.thumbnail_url?.endsWith(`/demo/${original.key}.webp`);
+    const original = TITLES.find((t) => t.key === row.slug);
+    const edited = row.title !== original?.title
+      || !row.thumbnail_url?.endsWith(`/titles/${row.slug}.webp`);
     return { ...row, edited };
   });
 }
@@ -163,7 +162,7 @@ export async function fetchDemoRows(): Promise<DemoRow[]> {
  */
 export async function addDemoContent(): Promise<{ added: number; categoriesLinked: boolean }> {
   const existing = new Set((await fetchDemoRows()).map((row) => row.slug));
-  const missing = TITLES.filter((t) => !existing.has(slugOf(t.key)));
+  const missing = TITLES.filter((t) => !existing.has(t.key));
   if (missing.length === 0) return { added: 0, categoriesLinked: true };
 
   const [genres, categories] = await Promise.all([
@@ -178,8 +177,8 @@ export async function addDemoContent(): Promise<{ added: number; categoriesLinke
     .from('content')
     .insert(missing.map((t, i) => ({
       title: t.title,
-      slug: slugOf(t.key),
-      description: `${t.description} (ডেমো)`,
+      slug: t.key,
+      description: t.description,
       content_type: t.type,
       thumbnail_url: mediaUrl(`${t.key}.webp`),
       poster_url: mediaUrl(`${t.key}-wide.webp`),
@@ -198,7 +197,7 @@ export async function addDemoContent(): Promise<{ added: number; categoriesLinke
     .select('id, slug');
   if (error) throw new Error(error.message);
 
-  const idOf = (key: string) => rows.find((row) => row.slug === slugOf(key))?.id;
+  const idOf = (key: string) => rows.find((row) => row.slug === key)?.id;
 
   try {
     const series = missing.filter((t) => t.episodes);
