@@ -139,6 +139,7 @@ export default function Footer() {
                 { to: '/privacy', bn: 'গোপনীয়তা নীতি', en: 'Privacy Policy' },
                 { to: '/cookies', bn: 'কুকি সেটিংস', en: 'Cookie Settings' },
                 { to: '/content-guide', bn: 'কন্টেন্ট গাইড', en: 'Content Guidelines' },
+                { to: '/delete-account', bn: 'অ্যাকাউন্ট মুছুন', en: 'Delete Account' },
               ].map((l) => (
                 <li key={l.to}>
                   <Link to={l.to} className="text-surface-400 hover:text-white transition-colors text-sm">

@@ -287,6 +287,9 @@ export default function ProfilePage() {
               <p className="text-2xl font-bold text-surface-50">৳{formatNumber(balance, isBangla)}</p>
             </section>
           )}
+          <Link to="/delete-account" className="justify-self-start text-surface-300 underline underline-offset-4 hover:text-surface-50 lg:col-start-2">
+            {isBangla ? 'অ্যাকাউন্ট মুছে ফেলুন' : 'Delete my account'}
+          </Link>
         </div>
       )}
     </div>
