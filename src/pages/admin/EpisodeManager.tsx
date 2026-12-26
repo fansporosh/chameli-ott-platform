@@ -12,6 +12,9 @@ interface EpisodeForm {
   episode_number: string;
   title: string;
   description: string;
+  /** Undefined until typed when the English columns (migration 011) are missing */
+  title_en?: string;
+  description_en?: string;
   video_url: string;
   thumbnail_url: string;
   duration_minutes: string;
@@ -79,6 +82,8 @@ export default function EpisodeManager({ series, onClose }: { series: Content; o
       episode_number: String(ep.episode_number),
       title: ep.title,
       description: ep.description || '',
+      title_en: ep.title_en ?? undefined,
+      description_en: ep.description_en ?? undefined,
       video_url: videoUrl,
       thumbnail_url: ep.thumbnail_url || '',
       duration_minutes: ep.duration_minutes ? String(ep.duration_minutes) : '',
@@ -130,6 +135,8 @@ export default function EpisodeManager({ series, onClose }: { series: Content; o
         episode_number: episodeNumber,
         title: form.title.trim(),
         description: form.description.trim() || null,
+        ...(form.title_en !== undefined && { title_en: form.title_en.trim() || null }),
+        ...(form.description_en !== undefined && { description_en: form.description_en.trim() || null }),
         video_url: form.video_url.trim() || null,
         thumbnail_url: form.thumbnail_url.trim() || null,
         duration_minutes: form.duration_minutes ? +form.duration_minutes : null,
@@ -197,6 +204,11 @@ export default function EpisodeManager({ series, onClose }: { series: Content; o
                   onChange={(e) => set('title', e.target.value)} />
               </div>
               <div className="col-span-2">
+                <label htmlFor="ep-title-en" className={LABEL}>ইংরেজি শিরোনাম</label>
+                <input id="ep-title-en" className={INPUT} value={form.title_en || ''} placeholder="English title"
+                  onChange={(e) => set('title_en', e.target.value)} />
+              </div>
+              <div className="col-span-2">
                 <label htmlFor="ep-video" className={LABEL}>ভিডিও URL</label>
                 <input id="ep-video" className={INPUT} value={form.video_url} placeholder="https://..."
                   onChange={(e) => set('video_url', e.target.value)} />
@@ -210,6 +222,11 @@ export default function EpisodeManager({ series, onClose }: { series: Content; o
                 <label htmlFor="ep-description" className={LABEL}>বিবরণ</label>
                 <textarea id="ep-description" rows={3} className={`${INPUT} resize-none`} value={form.description}
                   onChange={(e) => set('description', e.target.value)} />
+              </div>
+              <div className="col-span-2">
+                <label htmlFor="ep-description-en" className={LABEL}>ইংরেজি বিবরণ</label>
+                <textarea id="ep-description-en" rows={3} className={`${INPUT} resize-none`} value={form.description_en || ''}
+                  onChange={(e) => set('description_en', e.target.value)} />
               </div>
               <div className="col-span-2">
                 <ImageInput label="থাম্বনেইল" value={form.thumbnail_url} onChange={(url) => set('thumbnail_url', url)} />

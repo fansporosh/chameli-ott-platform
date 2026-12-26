@@ -9,7 +9,7 @@ import ContentCard from '../components/ContentCard';
 import EmptyState from '../components/EmptyState';
 import { LISTING_GRID, PageHeader } from '../components/ListingPage';
 import SignInPrompt from '../components/SignInPrompt';
-import { formatNumber } from '../lib/content';
+import { formatNumber, contentTitle } from '../lib/content';
 
 export default function WatchlistPage() {
   const { user, loading: authLoading } = useAuth();
@@ -76,7 +76,7 @@ export default function WatchlistPage() {
               <button
                 type="button"
                 onClick={() => removeFromWatchlist(item.id)}
-                aria-label={isBangla ? `${item.content.title} ওয়াচলিস্ট থেকে সরান` : `Remove ${item.content.title} from watchlist`}
+                aria-label={isBangla ? `${contentTitle(item.content, isBangla)} ওয়াচলিস্ট থেকে সরান` : `Remove ${contentTitle(item.content, isBangla)} from watchlist`}
                 className="absolute right-1.5 top-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-surface-950/80 text-surface-50 transition-colors hover:bg-brand-500"
               >
                 <X className="h-5 w-5" />

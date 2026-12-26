@@ -17,6 +17,7 @@ export default function MusicPage() {
       const { data } = await supabase
         .from('content')
         .select('*, genres(*)')
+        .eq('content_type', 'music')
         .order('created_at', { ascending: false })
         .limit(50);
       if (data) setItems(data as Content[]);

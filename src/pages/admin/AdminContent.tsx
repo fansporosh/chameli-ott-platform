@@ -76,7 +76,7 @@ export default function AdminContent() {
   };
 
   const filtered = items.filter((item) =>
-    !search || item.title.toLowerCase().includes(search.toLowerCase())
+    !search || [item.title, item.title_en].some((title) => title?.toLowerCase().includes(search.toLowerCase()))
   );
 
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
@@ -286,6 +286,14 @@ export default function AdminContent() {
                 </div>
 
                 <div className="col-span-2">
+                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">ইংরেজি শিরোনাম</label>
+                  <input className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm"
+                    value={editItem.title_en || ''}
+                    onChange={(e) => set('title_en', e.target.value)}
+                    placeholder="English title" />
+                </div>
+
+                <div className="col-span-2">
                   <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">স্লাগ</label>
                   <input className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm"
                     value={editItem.slug || ''}
@@ -353,6 +361,15 @@ export default function AdminContent() {
                     value={editItem.description || ''}
                     onChange={(e) => set('description', e.target.value)}
                     placeholder="কন্টেন্টের বিবরণ লিখুন..." />
+                </div>
+
+                <div className="col-span-2">
+                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">ইংরেজি বিবরণ</label>
+                  <textarea rows={3}
+                    className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm resize-none"
+                    value={editItem.description_en || ''}
+                    onChange={(e) => set('description_en', e.target.value)}
+                    placeholder="English description" />
                 </div>
 
                 <div className="col-span-2">

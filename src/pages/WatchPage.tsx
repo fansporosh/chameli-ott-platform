@@ -9,20 +9,21 @@ import type { Content } from '../types/database';
 import VideoPlayer from '../components/VideoPlayer';
 import ContentMeta from '../components/ContentMeta';
 import EmptyState from '../components/EmptyState';
-import { contentPath } from '../lib/content';
+import { contentPath, localized } from '../lib/content';
 
 export default function WatchPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { language } = useLanguage();
-  const [content, setContent] = useState<Content | null>(null);
+  const [storedContent, setContent] = useState<Content | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [startedId, setStartedId] = useState<string | null>(null);
   const userId = user?.id;
 
   const isBangla = language === 'bn';
+  const content = storedContent && localized(storedContent, isBangla);
 
   useEffect(() => {
     const fetchContent = async () => {

@@ -12,7 +12,7 @@ import AuthModal from '../components/AuthModal';
 import ContentMeta from '../components/ContentMeta';
 import EmptyState from '../components/EmptyState';
 import { LISTING_GRID } from '../components/ListingPage';
-import { durationLabel, FALLBACK_IMAGE, formatNumber } from '../lib/content';
+import { durationLabel, FALLBACK_IMAGE, formatNumber, contentDescription, contentTitle, localized } from '../lib/content';
 
 const HERO_HEIGHT = 'min-h-[62svh] sm:min-h-[68svh]';
 
@@ -20,17 +20,19 @@ export default function ContentDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const { user } = useAuth();
   const { t, language } = useLanguage();
-  const [content, setContent] = useState<ContentWithRelations | null>(null);
+  const [storedContent, setContent] = useState<ContentWithRelations | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [inWatchlist, setInWatchlist] = useState(false);
   const [selectedSeason, setSelectedSeason] = useState<number>(1);
   const [imageError, setImageError] = useState(false);
   const [showPlayer, setShowPlayer] = useState(false);
-  const [selectedEpisode, setSelectedEpisode] = useState<Episode | null>(null);
+  const [storedEpisode, setSelectedEpisode] = useState<Episode | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
 
   const isBangla = language === 'bn';
+  const content = storedContent && localized(storedContent, isBangla);
+  const selectedEpisode = storedEpisode && localized(storedEpisode, isBangla);
 
   useEffect(() => {
     const fetchContent = async () => {
@@ -405,9 +407,9 @@ export default function ContentDetailPage() {
                           <span>{isBangla ? 'পর্ব' : 'Episode'} {formatNumber(episode.episode_number, isBangla)}</span>
                           {!!episode.duration_minutes && <span>{durationLabel(episode.duration_minutes, isBangla)}</span>}
                         </span>
-                        <span className="block text-base font-semibold text-surface-50 sm:text-lg">{episode.title}</span>
-                        {episode.description && (
-                          <span className="mt-0.5 block max-w-[65ch] text-sm leading-relaxed text-surface-300 line-clamp-2">{episode.description}</span>
+                        <span className="block text-base font-semibold text-surface-50 sm:text-lg">{contentTitle(episode, isBangla)}</span>
+                        {contentDescription(episode, isBangla) && (
+                          <span className="mt-0.5 block max-w-[65ch] text-sm leading-relaxed text-surface-300 line-clamp-2">{contentDescription(episode, isBangla)}</span>
                         )}
                       </span>
                     </button>

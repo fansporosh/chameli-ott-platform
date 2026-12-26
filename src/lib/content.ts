@@ -12,12 +12,40 @@ const TYPE_LABELS: Record<string, { bn: string; en: string }> = {
   series: { bn: 'সিরিজ', en: 'Series' },
   short: { bn: 'শর্ট ফিল্ম', en: 'Short film' },
   documentary: { bn: 'ডকুমেন্টারি', en: 'Documentary' },
+  natok: { bn: 'নাটক', en: 'Natok' },
+  telefilm: { bn: 'টেলিফিল্ম', en: 'Telefilm' },
+  music: { bn: 'গান', en: 'Music' },
+  sports: { bn: 'স্পোর্টস', en: 'Sports' },
+  reels: { bn: 'রিলস', en: 'Reels' },
 };
 
 export function contentTypeLabel(type: string, isBangla: boolean): string {
   const label = TYPE_LABELS[type];
   if (!label) return type;
   return isBangla ? label.bn : label.en;
+}
+
+/** Name of a title or episode in the visitor's language. */
+export function contentTitle(item: { title: string; title_en?: string | null }, isBangla: boolean): string {
+  return (!isBangla && item.title_en) || item.title;
+}
+
+/** Description of a title or episode in the visitor's language. */
+export function contentDescription(
+  item: { description: string | null; description_en?: string | null },
+  isBangla: boolean,
+): string | null {
+  return (!isBangla && item.description_en) || item.description;
+}
+
+/** The same title or episode with its name and description in the visitor's language. */
+export function localized<T extends {
+  title: string;
+  title_en?: string | null;
+  description: string | null;
+  description_en?: string | null;
+}>(item: T, isBangla: boolean): T {
+  return { ...item, title: contentTitle(item, isBangla), description: contentDescription(item, isBangla) };
 }
 
 // Genre and plan text is stored in English only, so known values are translated here.

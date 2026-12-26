@@ -4,7 +4,7 @@ import { Play, Info } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
 import ContentMeta from './ContentMeta';
-import { contentPath } from '../lib/content';
+import { contentPath, contentDescription, contentTitle } from '../lib/content';
 import type { Content } from '../types/database';
 
 const HERO_HEIGHT = 'h-[78svh] min-h-[32rem] max-h-[56rem]';
@@ -99,14 +99,14 @@ export default function HeroSection() {
             className="mb-3 text-5xl font-extrabold leading-[1.05] text-surface-50 line-clamp-3 sm:text-7xl lg:text-8xl"
             style={{ fontStretch: '75%' }}
           >
-            {current.title}
+            {contentTitle(current, isBangla)}
           </h1>
 
           <ContentMeta content={current} className="mb-3" />
 
-          {current.description && (
+          {contentDescription(current, isBangla) && (
             <p className="mb-6 max-w-xl text-base leading-relaxed text-surface-200 line-clamp-2 sm:line-clamp-3">
-              {current.description}
+              {contentDescription(current, isBangla)}
             </p>
           )}
 
@@ -127,7 +127,7 @@ export default function HeroSection() {
                 <button
                   key={item.id}
                   type="button"
-                  aria-label={item.title}
+                  aria-label={contentTitle(item, isBangla)}
                   aria-current={i === currentIndex}
                   onClick={() => { slideTo(i); startAutoPlay(); }}
                   className="flex h-8 flex-1 items-center px-0.5"
@@ -146,7 +146,7 @@ export default function HeroSection() {
               <button
                 key={item.id}
                 type="button"
-                aria-label={item.title}
+                aria-label={contentTitle(item, isBangla)}
                 aria-current={i === currentIndex}
                 onClick={() => { slideTo(i); startAutoPlay(); }}
                 className={`aspect-[2/3] w-16 overflow-hidden rounded-md transition xl:w-20 ${
