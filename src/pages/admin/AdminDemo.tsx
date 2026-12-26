@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, CheckCircle, Sparkles, Trash2 } from 'lucide-react';
 import { addDemoContent, DEMO_TOTAL, fetchDemoRows, removeDemoContent, type DemoRow } from '../../lib/demoContent';
+import { addDemoArtists, countTitlesWithoutArtists, DEMO_ARTIST_TOTAL, removeDemoArtists } from '../../lib/demoArtists';
 import { contentTypeLabel } from '../../lib/content';
 
 const bn = (n: number) => n.toLocaleString('bn-BD');
 
 export default function AdminDemo() {
   const [rows, setRows] = useState<DemoRow[]>([]);
+  const [withoutArtists, setWithoutArtists] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<'add' | 'remove' | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -16,6 +18,7 @@ export default function AdminDemo() {
   const refresh = useCallback(async () => {
     try {
       setRows(await fetchDemoRows());
+      setWithoutArtists(await countTitlesWithoutArtists());
     } catch (err) {
       setMessage({ ok: false, text: `তালিকা আনা যায়নি: ${(err as Error).message}` });
     }
@@ -39,20 +42,25 @@ export default function AdminDemo() {
 
   const add = () => run('add', async () => {
     const { added, englishSaved, categoriesLinked } = await addDemoContent();
+    const artistsSaved = await addDemoArtists().then(() => true, () => false);
     const problems = [
       !englishSaved && 'ইংরেজি নাম ও বিবরণ যোগ করা যায়নি, ডাটাবেসে 011 মাইগ্রেশন লাগবে।',
       !categoriesLinked && 'অরিজিনালস, ডাব করা কন্টেন্ট, কিডস ও টিভি শো ক্যাটাগরিতে যোগ করা যায়নি, ডাটাবেসে 010 মাইগ্রেশন লাগবে।',
+      !artistsSaved && 'শিল্পীদের নাম যোগ করা যায়নি, ডাটাবেসে 013 মাইগ্রেশন লাগবে।',
     ].filter(Boolean);
-    const text = `${bn(added)}টি ডেমো টাইটেল সাইটে যোগ হয়েছে।`;
+    const text = added > 0
+      ? `${bn(added)}টি ডেমো টাইটেল সাইটে যোগ হয়েছে।`
+      : artistsSaved ? 'ডেমো টাইটেলগুলোতে শিল্পী যোগ হয়েছে।' : '';
     return problems.length === 0
       ? { ok: true, text }
       : { ok: false, text: `${text} তবে ${problems.join(' ')} মাইগ্রেশন বসিয়ে ডেমো মুছে আবার যোগ করুন।` };
   });
 
-  const remove = () => run('remove', async () => ({
-    ok: true,
-    text: `${bn(await removeDemoContent())}টি ডেমো টাইটেল মুছে ফেলা হয়েছে।`,
-  }));
+  const remove = () => run('remove', async () => {
+    const removed = await removeDemoContent();
+    await removeDemoArtists();
+    return { ok: true, text: `${bn(removed)}টি ডেমো টাইটেল মুছে ফেলা হয়েছে।` };
+  });
 
   const removable = rows.filter((row) => !row.edited).length;
   const edited = rows.length - removable;
@@ -63,15 +71,15 @@ export default function AdminDemo() {
       <div>
         <h2 className="text-xl font-bold text-white">ডেমো কন্টেন্ট</h2>
         <p className="mt-1 max-w-2xl text-sm text-surface-400">
-          আসল কন্টেন্ট আসার আগে সাইট সাজিয়ে দেখার জন্য {bn(DEMO_TOTAL)}টি টাইটেল। কোনগুলো ডেমো তা শুধু এই পেজেই দেখা যায়, দর্শক দেখেন না। আপনার নিজের যোগ করা কন্টেন্টে কোনো পরিবর্তন হবে না।
+          আসল কন্টেন্ট আসার আগে সাইট সাজিয়ে দেখার জন্য {bn(DEMO_TOTAL)}টি টাইটেল ও {bn(DEMO_ARTIST_TOTAL)} জন কাল্পনিক শিল্পী। কোনগুলো ডেমো তা শুধু এই পেজেই দেখা যায়, দর্শক দেখেন না। আপনার নিজের যোগ করা কন্টেন্টে কোনো পরিবর্তন হবে না।
         </p>
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <button onClick={add} disabled={loading || busy !== null || missing <= 0}
+        <button onClick={add} disabled={loading || busy !== null || (missing <= 0 && withoutArtists === 0)}
           className="flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-600 disabled:opacity-50">
           <Sparkles className="h-4 w-4" />
-          {busy === 'add' ? 'যোগ হচ্ছে...' : missing > 0 ? `${bn(missing)}টি ডেমো যোগ করুন` : 'সব ডেমো যোগ করা আছে'}
+          {busy === 'add' ? 'যোগ হচ্ছে...' : missing > 0 ? `${bn(missing)}টি ডেমো যোগ করুন` : withoutArtists > 0 ? 'ডেমো শিল্পী যোগ করুন' : 'সব ডেমো যোগ করা আছে'}
         </button>
         {removable > 0 && (
           <button onClick={() => setConfirming(true)} disabled={busy !== null}

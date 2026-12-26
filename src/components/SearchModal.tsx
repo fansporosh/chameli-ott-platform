@@ -4,7 +4,9 @@ import { Search, X, Loader2, Clock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
 import { contentPath, contentTypeLabel, contentTitle } from '../lib/content';
-import type { Content } from '../types/database';
+import { artistName, artistPath, searchArtists } from '../lib/artists';
+import ArtistPortrait from './ArtistPortrait';
+import type { Artist, Content } from '../types/database';
 
 interface SearchModalProps {
   open: boolean;
@@ -14,6 +16,7 @@ interface SearchModalProps {
 export default function SearchModal({ open, onClose }: SearchModalProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Content[]>([]);
+  const [artists, setArtists] = useState<Artist[]>([]);
   const [loading, setLoading] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const { language } = useLanguage();
@@ -27,6 +30,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
     if (!open) {
       setQuery('');
       setResults([]);
+      setArtists([]);
     }
   }, [open]);
 
@@ -40,6 +44,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
   const searchContent = useCallback(async (searchQuery: string) => {
     if (!searchQuery.trim()) {
       setResults([]);
+      setArtists([]);
       return;
     }
 
@@ -51,6 +56,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
         .or(columns.map((column) => `${column}.ilike.%${searchQuery}%`).join(','))
         .limit(10);
 
+      const artistSearch = searchArtists(searchQuery);
       let { data, error } = await search(['title', 'description', 'title_en', 'description_en']);
       // The English columns are missing until migration 011 has run
       if (error) ({ data, error } = await search(['title', 'description']));
@@ -58,6 +64,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
       if (!error && data) {
         setResults(data as Content[]);
       }
+      setArtists(await artistSearch);
     } catch (err) {
       console.error('Search error:', err);
     } finally {
@@ -105,7 +112,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={isBangla ? 'মুভি, সিরিজ, নাটক খুঁজুন' : 'Search movies, series, natok'}
+            placeholder={isBangla ? 'মুভি, নাটক বা শিল্পী খুঁজুন' : 'Search movies, natok or artists'}
             className="flex-1 bg-transparent text-white placeholder-surface-400 outline-none text-lg"
           />
           <button
@@ -118,6 +125,21 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
 
         {/* Results */}
         <div className="max-h-[60vh] overflow-y-auto">
+          {query && artists.length > 0 && (
+            <ul className="flex gap-3 overflow-x-auto px-5 pt-4 hide-scrollbar">
+              {artists.map((artist) => (
+                <li key={artist.id} className="w-20 flex-shrink-0">
+                  <Link to={artistPath(artist)} onClick={() => handleSelect(query)} className="group block">
+                    <div className="aspect-[4/5] overflow-hidden rounded-lg">
+                      <ArtistPortrait name={artistName(artist, isBangla)} imageUrl={artist.image_url} />
+                    </div>
+                    <p className="mt-1.5 text-sm font-medium leading-snug text-white underline-offset-4 group-hover:underline">{artistName(artist, isBangla)}</p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+
           {query && results.length > 0 && (
             <div className="p-2">
               {results.map((item) => (
@@ -153,7 +175,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
             </div>
           )}
 
-          {query && !loading && results.length === 0 && (
+          {query && !loading && results.length === 0 && artists.length === 0 && (
             <div className="p-8 text-center text-surface-400">
               {isBangla ? `“${query}” নামে কিছু পাওয়া যায়নি` : `No results found for “${query}”`}
             </div>

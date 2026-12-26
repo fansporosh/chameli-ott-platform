@@ -53,12 +53,30 @@ export interface Episode {
   duration_minutes: number | null;
 }
 
-export interface CastMember {
+export type ArtistJob = 'actor' | 'voice' | 'host' | 'narrator' | 'singer' | 'composer'
+  | 'director' | 'writer' | 'cinematographer' | 'producer';
+
+/** Anyone credited on a title, in front of the camera or behind it. */
+export interface Artist {
   id: string;
   name: string;
   image_url: string | null;
   role: string | null;
-  character_name?: string;
+  /** The rest is missing until migration 013 has run */
+  slug?: string;
+  name_en?: string | null;
+  bio?: string | null;
+  bio_en?: string | null;
+}
+
+/** One thing an artist did on a title. */
+export interface Credit {
+  content_id: string;
+  cast_id: string;
+  character_name: string | null;
+  character_name_en?: string | null;
+  job?: ArtistJob;
+  sort_order?: number;
 }
 
 export interface Director {
@@ -69,8 +87,6 @@ export interface Director {
 }
 
 export interface ContentWithRelations extends Content {
-  cast_members?: CastMember[];
-  directors?: Director[];
   seasons?: (Season & { episodes?: Episode[] })[];
 }
 

@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate, Navigate } from 'react-router-dom';
-import { LayoutDashboard, Film, Radio, Tag, Users, Settings, LogOut, Menu, X, Shield, ExternalLink, FileText, Sparkles } from 'lucide-react';
+import { LayoutDashboard, Film, Radio, Tag, Users, Settings, LogOut, Menu, X, Shield, ExternalLink, FileText, Sparkles, Drama } from 'lucide-react';
 import { useAdmin } from '../../hooks/useAdmin';
 
 const NAV = [
   { path: '/admin/dashboard', icon: LayoutDashboard, label: 'ড্যাশবোর্ড' },
   { path: '/admin/content', icon: Film, label: 'কন্টেন্ট' },
+  { path: '/admin/artists', icon: Drama, label: 'শিল্পী' },
   { path: '/admin/demo', icon: Sparkles, label: 'ডেমো কন্টেন্ট' },
   { path: '/admin/live-tv', icon: Radio, label: 'লাইভ টিভি' },
   { path: '/admin/genres', icon: Tag, label: 'জেনরে' },

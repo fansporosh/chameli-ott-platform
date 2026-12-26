@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import {
   Plus, Edit2, Trash2, Search, X, Save, Star, TrendingUp, Zap,
-  ChevronLeft, ChevronRight
+  ChevronLeft, ChevronRight, Drama
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import type { Content, Genre } from '../../types/database';
 import ImageInput from '../../components/ImageInput';
+import CreditsManager from './CreditsManager';
 
 const TYPES = [
   { value: 'movie', label: 'মুভি' },
@@ -50,6 +51,7 @@ export default function AdminContent() {
   const [showModal, setShowModal] = useState(false);
   const [editItem, setEditItem] = useState<Partial<Content>>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [creditsFor, setCreditsFor] = useState<Content | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
   useEffect(() => {
@@ -221,6 +223,11 @@ export default function AdminContent() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1">
+                      <button onClick={() => setCreditsFor(item)} title="শিল্পী ও কলাকুশলী"
+                        className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium text-brand-400 hover:text-white hover:bg-surface-700 transition-colors">
+                        <Drama className="w-4 h-4" />
+                        শিল্পী
+                      </button>
                       <button onClick={() => openEdit(item)}
                         className="p-1.5 rounded-lg text-surface-400 hover:text-white hover:bg-surface-700 transition-colors">
                         <Edit2 className="w-4 h-4" />
@@ -421,6 +428,8 @@ export default function AdminContent() {
           </div>
         </div>
       )}
+
+      {creditsFor && <CreditsManager content={creditsFor} onClose={() => setCreditsFor(null)} />}
 
       {/* Delete confirm */}
       {deleteConfirm && (

@@ -9,10 +9,12 @@ interface ContentCardProps {
   content: Content;
   showProgress?: boolean;
   progress?: number;
+  /** Shown under the title's facts */
+  note?: string;
 }
 
 /** Fills its container, so rows and grids decide the width. */
-export default function ContentCard({ content, showProgress = false, progress = 0 }: ContentCardProps) {
+export default function ContentCard({ content, showProgress = false, progress = 0, note }: ContentCardProps) {
   const [imageError, setImageError] = useState(false);
   const { language } = useLanguage();
   const isBangla = language === 'bn';
@@ -59,6 +61,7 @@ export default function ContentCard({ content, showProgress = false, progress = 
           </span>
         )}
       </p>
+      {note && <p className="line-clamp-2 text-sm text-surface-200">{note}</p>}
     </Link>
   );
 }
