@@ -200,6 +200,21 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION public.admin_list_payments(p_limit INTEGER DEFAULT 100) RETURNS JSONB
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  IF NOT private.is_admin() THEN RAISE EXCEPTION 'not_admin' USING ERRCODE = '42501'; END IF;
+  RETURN COALESCE((
+    SELECT jsonb_agg(to_jsonb(t) ORDER BY t.created_at DESC) FROM (
+      SELECT p.*, u.email, pr.full_name
+      FROM public.payments p
+      LEFT JOIN auth.users u ON u.id = p.user_id
+      LEFT JOIN public.profiles pr ON pr.user_id = p.user_id
+      ORDER BY p.created_at DESC LIMIT least(greatest(p_limit, 1), 500)
+    ) t), '[]');
+END;
+$$;
+
 -- An empty password or hash key keeps the saved one.
 CREATE FUNCTION public.save_eps_settings(
   p_enabled BOOLEAN, p_mode TEXT, p_merchant_id TEXT, p_store_id TEXT, p_username TEXT,
@@ -239,7 +254,8 @@ BEGIN
     merchant_id = trim(COALESCE(p_merchant_id, '')), store_id = trim(COALESCE(p_store_id, '')),
     username = trim(COALESCE(p_username, '')),
     password_secret = s.password_secret, hash_key_secret = s.hash_key_secret,
-    updated_at = now(), updated_by = auth.uid();
+    updated_at = now(), updated_by = auth.uid()
+  WHERE only_row;
 
   RETURN public.get_eps_settings();
 END;
@@ -303,6 +319,7 @@ REVOKE ALL ON FUNCTION
   public.start_eps_payment(TEXT, TEXT),
   public.pay_plan_with_wallet(TEXT, TEXT, UUID),
   public.get_eps_settings(),
+  public.admin_list_payments(INTEGER),
   public.save_eps_settings(BOOLEAN, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT),
   public.eps_credentials(),
   public.settle_eps_payment(UUID, TEXT, NUMERIC, TEXT, TEXT)
@@ -313,6 +330,7 @@ GRANT EXECUTE ON FUNCTION
   public.start_eps_payment(TEXT, TEXT),
   public.pay_plan_with_wallet(TEXT, TEXT, UUID),
   public.get_eps_settings(),
+  public.admin_list_payments(INTEGER),
   public.save_eps_settings(BOOLEAN, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT)
 TO authenticated;
 

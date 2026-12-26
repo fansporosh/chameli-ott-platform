@@ -14,6 +14,8 @@ interface EpsSettings {
   has_hash_key: boolean;
 }
 
+type PaymentRow = Payment & { email: string | null; full_name: string | null };
+
 const STATUS: Record<Payment['status'], { label: string; color: string }> = {
   pending: { label: 'অপেক্ষমাণ', color: 'bg-yellow-500/20 text-yellow-300' },
   paid: { label: 'সফল', color: 'bg-emerald-500/20 text-emerald-300' },
@@ -32,22 +34,15 @@ export default function AdminPayments() {
   const [hashKey, setHashKey] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [names, setNames] = useState<Record<string, string>>({});
+  const [payments, setPayments] = useState<PaymentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [checkingId, setCheckingId] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
 
   const loadPayments = useCallback(async () => {
-    const { data, error } = await supabase.from('payments').select('*').order('created_at', { ascending: false }).limit(100);
-    const rows = (data as Payment[]) || [];
+    const { data, error } = await supabase.rpc('admin_list_payments');
     setListError(error ? 'পেমেন্টের তালিকা আনা যায়নি।' : null);
-    setPayments(rows);
-    const ids = [...new Set(rows.map((p) => p.user_id).filter(Boolean))];
-    if (ids.length) {
-      const { data: profiles } = await supabase.from('profiles').select('user_id, full_name').in('user_id', ids);
-      setNames(Object.fromEntries((profiles || []).map((p) => [p.user_id, p.full_name || ''])));
-    }
+    setPayments((data as PaymentRow[]) || []);
     setLoading(false);
   }, []);
 
@@ -97,7 +92,7 @@ export default function AdminPayments() {
     setListError(null);
     try {
       const updated = await verifyPayment(id);
-      setPayments((rows) => rows.map((p) => (p.id === id ? updated : p)));
+      setPayments((rows) => rows.map((p) => (p.id === id ? { ...p, ...updated } : p)));
     } catch (err) {
       setListError(paymentMessage(err instanceof Error ? err.message : '', true));
     }
@@ -197,7 +192,10 @@ export default function AdminPayments() {
               {payments.map((p) => (
                 <tr key={p.id}>
                   <td className="whitespace-nowrap px-5 py-3">{new Date(p.created_at).toLocaleString('bn-BD', { dateStyle: 'medium', timeStyle: 'short' })}</td>
-                  <td className="px-5 py-3">{(p.user_id && names[p.user_id]) || '—'}</td>
+                  <td className="px-5 py-3">
+                    {p.full_name || p.email || '—'}
+                    {p.full_name && p.email && <span className="block text-xs text-surface-400">{p.email}</span>}
+                  </td>
                   <td className="px-5 py-3">{p.plan_slug}, {p.billing === 'yearly' ? '১ বছর' : '১ মাস'}</td>
                   <td className="px-5 py-3">৳{Number(p.amount).toLocaleString('bn-BD')}</td>
                   <td className="px-5 py-3">
