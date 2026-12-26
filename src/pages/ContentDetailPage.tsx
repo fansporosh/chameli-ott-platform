@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { recordWatch } from '../lib/watchHistory';
 import type { Content, Season, Episode, ContentWithRelations } from '../types/database';
-import VideoPlayer from '../components/VideoPlayer';
+import ContentPlayer from '../components/ContentPlayer';
 import ContentArtists from '../components/ContentArtists';
 import ContentCard from '../components/ContentCard';
 import AuthModal from '../components/AuthModal';
@@ -210,7 +210,6 @@ export default function ContentDetailPage() {
   }
 
   const currentSeason = content.seasons?.find((s) => s.season_number === selectedSeason);
-  const videoSrc = selectedEpisode?.video_url || content.video_url || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
   const videoTitle = selectedEpisode
     ? `${content.title}: ${isBangla ? 'পর্ব' : 'Episode'} ${formatNumber(selectedEpisode.episode_number, isBangla)}, ${selectedEpisode.title}`
     : content.title;
@@ -236,13 +235,11 @@ export default function ContentDetailPage() {
 
           <div className="flex min-h-0 flex-1 items-center justify-center pb-14">
             <div className="w-full max-w-[calc((100svh-7rem)*16/9)]">
-              <VideoPlayer
-                key={videoSrc}
-                src={videoSrc}
-                poster={selectedEpisode?.thumbnail_url || content.poster_url || content.thumbnail_url || undefined}
+              <ContentPlayer
+                content={content}
+                episode={selectedEpisode}
                 title={videoTitle}
                 onStart={() => { if (user) recordWatch(user.id, content.id, selectedEpisode?.id); }}
-                autoPlay
               />
             </div>
           </div>

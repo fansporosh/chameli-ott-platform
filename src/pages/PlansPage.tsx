@@ -13,29 +13,29 @@ const FAQ = [
   {
     question: { bn: 'আমি কি যেকোনো সময় বাতিল করতে পারি?', en: 'Can I cancel anytime?' },
     answer: {
-      bn: 'হ্যাঁ, আপনি আপনার প্রোফাইল সেটিংস থেকে যেকোনো সময় আপনার সাবস্ক্রিপশন বাতিল করতে পারেন। আপনি বিলিং পিরিয়ড শেষ না হওয়া পর্যন্ত অ্যাক্সেস পাবেন।',
-      en: "Yes, you can cancel your subscription anytime from your profile settings. You'll continue to have access until the end of your billing period.",
+      bn: 'বাতিল করার দরকার নেই। নিজে থেকে আবার টাকা কাটা হয় না, মেয়াদ শেষে প্ল্যান বন্ধ হয়ে যায়।',
+      en: 'There is nothing to cancel. You are not charged again, and the plan stops when it ends.',
     },
   },
   {
     question: { bn: 'কোন পেমেন্ট মেথড গ্রহণ করা হয়?', en: 'What payment methods are accepted?' },
     answer: {
-      bn: 'আমরা সকল প্রধান ক্রেডিট কার্ড, বিকাশ, নগদ এবং বার্ষিক সাবস্ক্রিপশনের জন্য ব্যাংক ট্রান্সফার গ্রহণ করি।',
-      en: 'We accept all major credit cards, bKash, Nagad, and bank transfers for yearly subscriptions.',
+      bn: 'EPS-এর মাধ্যমে বিকাশ, নগদ, রকেট ও কার্ডে পেমেন্ট করা যায়। ওয়ালেটের ব্যালেন্স দিয়েও প্ল্যান কেনা যায়।',
+      en: 'You can pay with bKash, Nagad, Rocket or a card through EPS. You can also use your wallet balance.',
     },
   },
   {
     question: { bn: 'আমি কি প্ল্যান পরিবর্তন করতে পারি?', en: 'Can I switch plans?' },
     answer: {
-      bn: 'অবশ্যই! আপনি যেকোনো সময় আপনার প্ল্যান আপগ্রেড বা ডাউনগ্রেড করতে পারেন। পরিবর্তন অবিলম্বে কার্যকর হবে।',
-      en: 'Absolutely! You can upgrade or downgrade your plan at any time. Changes take effect immediately.',
+      bn: 'হ্যাঁ। নতুন প্ল্যান সাথে সাথে চালু হয়, আর আগের প্ল্যানের বাকি দিনগুলো দামের অনুপাতে নতুন প্ল্যানে যোগ হয়।',
+      en: 'Yes. The new plan starts at once, and the days left on your old plan are added to it in proportion to the prices.',
     },
   },
   {
     question: { bn: 'কি ফ্রি ট্রায়াল আছে?', en: 'Is there a free trial?' },
     answer: {
-      bn: 'বেসিক প্ল্যান বিজ্ঞাপন-সমর্থিত কন্টেন্ট সহ সম্পূর্ণ ফ্রি। প্রিমিয়াম প্ল্যানে ৭ দিনের ফ্রি ট্রায়াল আছে।',
-      en: 'Basic plan is completely free with ad-supported content. Premium plans come with a 7-day free trial.',
+      bn: 'বেসিক প্ল্যান বিজ্ঞাপনসহ সম্পূর্ণ ফ্রি। প্রিমিয়াম প্ল্যানে ফ্রি ট্রায়াল নেই।',
+      en: 'The Basic plan is free, with ads. Premium plans have no free trial.',
     },
   },
 ];
@@ -46,7 +46,6 @@ export default function PlansPage() {
   const [billing, setBilling] = useState<'monthly' | 'yearly'>('monthly');
 
   const [authOpen, setAuthOpen] = useState(false);
-  const [noticePlan, setNoticePlan] = useState<string | null>(null);
 
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -69,8 +68,7 @@ export default function PlansPage() {
     if (!user) {
       setAuthOpen(true);
     } else if (plan.price_monthly > 0) {
-      // TODO: start checkout here once a payment provider is connected.
-      setNoticePlan(plan.id);
+      navigate(`/checkout/${plan.slug}?billing=${billing === 'yearly' && plan.price_yearly ? 'yearly' : 'monthly'}`);
     } else {
       navigate('/');
     }
@@ -141,13 +139,6 @@ export default function PlansPage() {
                 <button type="button" onClick={() => handleSelect(plan)} className={`mt-auto w-full ${popular ? 'btn-primary' : 'btn-secondary'}`}>
                   {price > 0 ? t('button.subscribe') : t('button.getStarted')}
                 </button>
-                {noticePlan === plan.id && (
-                  <p role="status" className={`mt-3 text-sm ${popular ? 'text-surface-700' : 'text-surface-300'}`}>
-                    {isBangla
-                      ? 'অনলাইন পেমেন্ট এখনো চালু হয়নি। আপনার কাছ থেকে কোনো টাকা নেওয়া হয়নি।'
-                      : 'Online payment is not open yet. You have not been charged.'}
-                  </p>
-                )}
               </div>
 
               <ul className="space-y-3">

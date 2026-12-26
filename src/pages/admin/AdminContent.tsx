@@ -121,7 +121,16 @@ export default function AdminContent() {
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
 
   const openAdd = () => { setEditItem({ ...EMPTY }); setShowModal(true); };
-  const openEdit = (item: Content) => { setEditItem({ ...item }); setShowModal(true); };
+  const openEdit = async (item: Content) => {
+    let videoUrl = item.video_url;
+    if (item.is_premium && !videoUrl) {
+      // Premium URLs are stored apart from the public content row.
+      const { data } = await supabase.from('premium_sources').select('video_url').eq('content_id', item.id).maybeSingle();
+      videoUrl = data?.video_url ?? null;
+    }
+    setEditItem({ ...item, video_url: videoUrl });
+    setShowModal(true);
+  };
   const closeModal = () => { setShowModal(false); setEditItem(EMPTY); setSaveError(null); };
 
   const set = (key: keyof Content, val: any) => setEditItem((s) => ({ ...s, [key]: val }));

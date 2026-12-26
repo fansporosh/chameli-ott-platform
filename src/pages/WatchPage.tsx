@@ -6,7 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { recordWatch } from '../lib/watchHistory';
 import type { Content } from '../types/database';
-import VideoPlayer from '../components/VideoPlayer';
+import ContentPlayer from '../components/ContentPlayer';
 import ContentArtists from '../components/ContentArtists';
 import ContentMeta from '../components/ContentMeta';
 import EmptyState from '../components/EmptyState';
@@ -75,13 +75,10 @@ export default function WatchPage() {
       {/* As wide as fits with the title still visible below */}
       <div className="bg-black">
         <div className="mx-auto w-full max-w-[calc((100svh-var(--nav-h)-7rem)*16/9)]">
-          <VideoPlayer
-            key={content.id}
-            src={content.video_url || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'}
-            poster={content.poster_url || content.thumbnail_url || undefined}
+          <ContentPlayer
+            content={content}
             title={content.title}
             onStart={() => setStartedId(content.id)}
-            autoPlay
           />
         </div>
       </div>
