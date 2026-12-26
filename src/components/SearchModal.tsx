@@ -126,7 +126,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
         {/* Results */}
         <div className="max-h-[60vh] overflow-y-auto">
           {query && artists.length > 0 && (
-            <ul className="flex gap-3 overflow-x-auto px-5 pt-4 hide-scrollbar">
+            <ul className="flex gap-3 overflow-x-auto px-5 py-4 hide-scrollbar">
               {artists.map((artist) => (
                 <li key={artist.id} className="w-20 flex-shrink-0">
                   <Link to={artistPath(artist)} onClick={() => handleSelect(query)} className="group block">

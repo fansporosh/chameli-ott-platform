@@ -11,3 +11,5 @@ Changes: shortened, resized and re-encoded; the images are frames from the films
 - `sintel*`: © Blender Foundation, https://durian.blender.org
 - `tears-of-steel*`: © Blender Foundation, https://mango.blender.org
 - `big-buck-bunny*`: © 2008 Blender Foundation, https://www.bigbuckbunny.org
+
+The portraits in `public/artists` were drawn for this project. The artists are made up and show no real person.
