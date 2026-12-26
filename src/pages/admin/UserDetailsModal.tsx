@@ -39,7 +39,7 @@ export default function UserDetailsModal({ user, onClose, onChanged }: UserDetai
       <div className="space-y-6">
         <ErrorNote>{error}</ErrorNote>
 
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-[minmax(0,1.7fr)_1fr_1fr_1fr] [&>:first-child]:col-span-2 sm:[&>:first-child]:col-span-1">
           {[
             ['অ্যাকাউন্ট', accountName(user.email, user.phone)],
             ['মোবাইল', user.phone || '—'],
@@ -47,15 +47,15 @@ export default function UserDetailsModal({ user, onClose, onChanged }: UserDetai
             ['শেষ সাইন ইন', bnDate(user.last_sign_in_at)],
           ].map(([label, value]) => (
             <div key={label} className="min-w-0">
-              <dt className="text-xs text-surface-500">{label}</dt>
+              <dt className="text-sm text-surface-400">{label}</dt>
               <dd className="text-white break-words">{value}</dd>
             </div>
           ))}
         </dl>
 
         <div className="grid sm:grid-cols-2 gap-4 items-start">
-          <section className="p-4 rounded-xl bg-surface-800/60">
-            <h4 className="font-semibold text-white mb-2 flex items-center gap-2"><Crown className="w-4 h-4 text-yellow-400" />প্যাকেজ</h4>
+          <section className="rounded-lg bg-surface-800/60 p-4 sm:p-5">
+            <h4 className="mb-2 text-lg font-semibold text-surface-50 flex items-center gap-2"><Crown className="h-5 w-5 text-logo" />প্যাকেজ</h4>
             {user.subscribed ? (
               <p className="text-sm text-surface-300">
                 <span className="block text-lg font-semibold text-white">{planText(user.plan_name || user.plan_slug || '', true)}</span>
@@ -69,9 +69,9 @@ export default function UserDetailsModal({ user, onClose, onChanged }: UserDetai
             )}
           </section>
 
-          <section className="p-4 rounded-xl bg-surface-800/60">
-            <h4 className="font-semibold text-white mb-2 flex items-center gap-2">
-              <MonitorSmartphone className="w-4 h-4 text-blue-400" />ডিভাইস
+          <section className="rounded-lg bg-surface-800/60 p-4 sm:p-5">
+            <h4 className="mb-2 text-lg font-semibold text-surface-50 flex items-center gap-2">
+              <MonitorSmartphone className="h-5 w-5 text-logo" />ডিভাইস
               {details && <span className="text-surface-400 font-normal">{bnNumber(details.devices.length)}টি</span>}
             </h4>
             {!details ? <div className="h-10 skeleton rounded-lg" /> : details.devices.length === 0 ? (
@@ -81,14 +81,14 @@ export default function UserDetailsModal({ user, onClose, onChanged }: UserDetai
                 {details.devices.map((device, i) => (
                   <li key={i} className="flex justify-between gap-3 text-sm">
                     <span className="text-white">{device.label || 'অজানা ডিভাইস'}</span>
-                    <span className={device.watching ? 'text-emerald-400' : 'text-surface-500'}>
+                    <span className={device.watching ? 'text-emerald-300' : 'text-surface-400'}>
                       {device.watching ? 'এখন দেখছেন' : bnDateTime(device.last_seen)}
                     </span>
                   </li>
                 ))}
               </ul>
             )}
-            <p className="mt-2 text-xs text-surface-500">গত ৩০ দিনে সাইন ইন করা ব্রাউজারের হিসাব</p>
+            <p className="mt-2 text-sm text-surface-400">গত ৩০ দিনে সাইন ইন করা ব্রাউজারের হিসাব</p>
           </section>
         </div>
 
@@ -132,18 +132,18 @@ function WalletSection({ user, details, onChanged }: { user: AdminUser; details:
   };
 
   return (
-    <section className="p-4 rounded-xl bg-surface-800/60 space-y-4">
+    <section className="rounded-lg bg-surface-800/60 p-4 sm:p-5 space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h4 className="font-semibold text-white flex items-center gap-2"><Wallet className="w-4 h-4 text-emerald-400" />ওয়ালেট</h4>
-        <span className="text-xl font-bold text-white">{taka(user.balance)}</span>
+        <h4 className="text-lg font-semibold text-surface-50 flex items-center gap-2"><Wallet className="h-5 w-5 text-logo" />ওয়ালেট</h4>
+        <span className="text-2xl font-bold text-surface-50">{taka(user.balance)}</span>
       </div>
 
       <form onSubmit={submit} className="space-y-3">
         <div className="flex gap-2">
           {([[1, 'টাকা যোগ', Plus], [-1, 'টাকা কাটা', Minus]] as const).map(([dir, label, Icon]) => (
             <button key={dir} type="button" aria-pressed={direction === dir} onClick={() => edit(() => setDirection(dir))}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border ${direction === dir ? 'border-brand-500/40 bg-brand-500/15 text-brand-400' : 'border-surface-700 text-surface-400 hover:text-white'}`}>
-              <Icon className="w-3.5 h-3.5" />{label}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border ${direction === dir ? 'border-surface-50 text-surface-50' : 'border-surface-700 text-surface-300 hover:text-surface-50'}`}>
+              <Icon className="h-4 w-4 text-logo" />{label}
             </button>
           ))}
         </div>
@@ -160,7 +160,7 @@ function WalletSection({ user, details, onChanged }: { user: AdminUser; details:
           </label>
         </div>
         <ErrorNote>{error}</ErrorNote>
-        {message && <p role="status" className="text-sm text-emerald-400">{message}</p>}
+        {message && <p role="status" className="text-sm text-emerald-300">{message}</p>}
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" disabled={!valid || saving} className={BTN_MAIN}>
             {saving ? 'হচ্ছে...' : confirming
@@ -173,18 +173,18 @@ function WalletSection({ user, details, onChanged }: { user: AdminUser; details:
 
       {details && details.transactions.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-surface-400 mb-1">সর্বশেষ লেনদেন</p>
+          <p className="font-medium text-surface-200 mb-1">সর্বশেষ লেনদেন</p>
           <ul className="divide-y divide-surface-700/60 max-h-52 overflow-y-auto">
             {details.transactions.map((tx) => (
               <li key={tx.id} className="flex justify-between gap-4 py-2 text-sm">
                 <span className="min-w-0">
                   <span className="text-white">{KINDS[tx.kind]}</span>
                   {tx.note && <span className="text-surface-400">: {tx.note}</span>}
-                  <span className="block text-xs text-surface-500 break-all">{bnDateTime(tx.created_at)}{tx.created_by && `, ${accountName(tx.created_by)}`}</span>
+                  <span className="block text-sm text-surface-400 break-all">{bnDateTime(tx.created_at)}{tx.created_by && `, ${accountName(tx.created_by)}`}</span>
                 </span>
                 <span className="text-right flex-shrink-0">
-                  <span className={`font-semibold ${tx.amount > 0 ? 'text-emerald-400' : 'text-red-400'}`}>{tx.amount > 0 ? '+' : '−'}{taka(Math.abs(tx.amount))}</span>
-                  <span className="block text-xs text-surface-500">ব্যালেন্স {taka(tx.balance_after)}</span>
+                  <span className={`font-semibold ${tx.amount > 0 ? 'text-emerald-300' : 'text-brand-300'}`}>{tx.amount > 0 ? '+' : '−'}{taka(Math.abs(tx.amount))}</span>
+                  <span className="block text-sm text-surface-400">ব্যালেন্স {taka(tx.balance_after)}</span>
                 </span>
               </li>
             ))}
@@ -218,15 +218,15 @@ function SuspendSection({ user, onChanged }: { user: AdminUser; onChanged: () =>
   if (user.is_admin) {
     return (
       <p className="flex items-start gap-2 text-sm text-surface-400">
-        <Shield className="w-4 h-4 mt-0.5 text-brand-400 flex-shrink-0" />
-        <span>এই ব্যবহারকারী একজন অ্যাডমিন, তাই স্থগিত করা যায় না। <Link to="/admin/settings?tab=admins" className="text-brand-400 underline">অ্যাডমিন তালিকা</Link></span>
+        <Shield className="mt-0.5 h-4 w-4 text-logo flex-shrink-0" />
+        <span>এই ব্যবহারকারী একজন অ্যাডমিন, তাই স্থগিত করা যায় না। <Link to="/admin/settings?tab=admins" className="text-surface-50 underline underline-offset-4">অ্যাডমিন তালিকা</Link></span>
       </p>
     );
   }
 
   return (
-    <section className="p-4 rounded-xl border border-red-500/20 bg-red-500/5 space-y-3">
-      <h4 className="font-semibold text-white flex items-center gap-2"><Ban className="w-4 h-4 text-red-400" />অ্যাকাউন্ট স্থগিত</h4>
+    <section className="rounded-lg bg-brand-500/10 p-4 sm:p-5 space-y-3">
+      <h4 className="text-lg font-semibold text-surface-50 flex items-center gap-2"><Ban className="h-5 w-5 text-brand-400" />অ্যাকাউন্ট স্থগিত</h4>
       {user.suspended ? (
         <>
           <p className="text-sm text-surface-300">

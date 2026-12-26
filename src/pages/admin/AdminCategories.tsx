@@ -5,7 +5,8 @@ import { BUILT_IN_CATEGORIES, CATEGORY_FIELDS, isInCategory } from '../../lib/ca
 import { CATEGORY_ICONS, categoryIcon } from '../../lib/categoryIcons';
 import { bnNumber } from '../../lib/adminUsers';
 import type { ContentCategory } from '../../types/database';
-import AdminModal, { BTN_DANGER, BTN_MAIN, BTN_PLAIN, ErrorNote, INPUT, LABEL } from './AdminModal';
+import AdminModal, { BTN_DANGER, BTN_MAIN, BTN_PLAIN, ErrorNote, INPUT, LABEL, PANEL } from './AdminModal';
+import { IconButton, PageHead } from './AdminUI';
 
 type Kind = 'content' | 'tv';
 type Category = Pick<ContentCategory, 'id' | 'name' | 'name_bn' | 'slug' | 'icon' | 'sort_order'>
@@ -115,21 +116,15 @@ export default function AdminCategories() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-white">ক্যাটাগরি ম্যানেজমেন্ট</h2>
-          <p className="text-surface-400 text-sm">
-            {kind === 'content' ? 'কোন কন্টেন্ট কোন ক্যাটাগরিতে যাবে, তা কন্টেন্ট সম্পাদনার ফর্মে বেছে দিন' : 'কোন চ্যানেল কোন ক্যাটাগরিতে যাবে, তা লাইভ টিভি পেজে বেছে দিন'}
-          </p>
-        </div>
-        <button type="button" onClick={add} disabled={!items} className={BTN_MAIN}><Plus className="w-4 h-4" />নতুন ক্যাটাগরি</button>
-      </div>
+    <div className="space-y-6">
+      <PageHead title="ক্যাটাগরি"
+        text={kind === 'content' ? 'কোন কন্টেন্ট কোন ক্যাটাগরিতে যাবে, তা কন্টেন্ট সম্পাদনার ফর্মে বেছে দিন' : 'কোন চ্যানেল কোন ক্যাটাগরিতে যাবে, তা লাইভ টিভি পেজে বেছে দিন'}>
+        <button type="button" onClick={add} disabled={!items} className={BTN_MAIN}><Plus className="h-4 w-4" />নতুন ক্যাটাগরি</button>
+      </PageHead>
 
       <div className="flex gap-2">
         {(Object.keys(KINDS) as Kind[]).map((key) => (
-          <button key={key} type="button" aria-pressed={kind === key} onClick={() => setKind(key)}
-            className={`px-4 py-2 rounded-xl text-sm font-medium border ${kind === key ? 'bg-brand-500/15 text-brand-400 border-brand-500/20' : 'border-transparent text-surface-400 hover:text-white hover:bg-surface-800'}`}>
+          <button key={key} type="button" aria-pressed={kind === key} onClick={() => setKind(key)} className={`chip ${kind === key ? 'chip-active' : ''}`}>
             {KINDS[key].label}
           </button>
         ))}
@@ -137,27 +132,21 @@ export default function AdminCategories() {
 
       <ErrorNote>{listError}</ErrorNote>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        {!items ? [...Array(9)].map((_, i) => <div key={i} className="h-20 skeleton rounded-2xl" />) : items.map((item) => {
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {!items ? [...Array(9)].map((_, i) => <div key={i} className="h-[4.5rem] skeleton" />) : items.map((item) => {
           const Icon = kind === 'content' ? categoryIcon(item.icon) : Radio;
           return (
-            <div key={item.id} className="flex items-center justify-between gap-3 p-4 bg-surface-900 rounded-2xl border border-surface-800">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center flex-shrink-0">
-                  <Icon className="w-5 h-5 text-brand-400" />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-semibold text-white text-sm truncate">{item.name_bn}</p>
-                  <p className="text-xs text-surface-500 truncate">{item.name}, {bnNumber(counts[item.id] ?? 0)}টি {KINDS[kind].unit}</p>
-                </div>
+            <div key={item.id} className={`${PANEL} flex items-center gap-4 py-3 pl-4 pr-2`}>
+              <Icon className="h-6 w-6 flex-shrink-0 text-logo" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold text-surface-50">{item.name_bn}</p>
+                <p className="truncate text-sm text-surface-400">{item.name}, {bnNumber(counts[item.id] ?? 0)}টি {KINDS[kind].unit}</p>
               </div>
-              <div className="flex items-center gap-1 flex-shrink-0">
-                <button type="button" aria-label={`${item.name_bn} সম্পাদনা`} onClick={() => setEditing({ ...item })}
-                  className="p-2 rounded-lg text-surface-400 hover:text-white hover:bg-surface-700 transition-colors"><Edit2 className="w-4 h-4" /></button>
+              <div className="flex flex-shrink-0">
+                <IconButton label={`${item.name_bn} সম্পাদনা`} icon={Edit2} onClick={() => setEditing({ ...item })} />
                 {locked(item)
-                  ? <span title="সাইটের মূল ক্যাটাগরি, ডিলিট করা যায় না" className="p-2 text-surface-600"><Lock className="w-4 h-4" /></span>
-                  : <button type="button" aria-label={`${item.name_bn} ডিলিট`} onClick={() => setDeleting(item)}
-                      className="p-2 rounded-lg text-surface-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"><Trash2 className="w-4 h-4" /></button>}
+                  ? <span title="সাইটের মূল ক্যাটাগরি, ডিলিট করা যায় না" className="flex h-10 w-10 items-center justify-center text-surface-500"><Lock className="h-4 w-4" /></span>
+                  : <IconButton label={`${item.name_bn} ডিলিট`} icon={Trash2} danger onClick={() => setDeleting(item)} />}
               </div>
             </div>
           );
@@ -187,10 +176,10 @@ export default function AdminCategories() {
             {kind === 'content' && <>
               <fieldset>
                 <legend className={LABEL}>আইকন</legend>
-                <div className="grid grid-cols-8 gap-1.5">
+                <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
                   {Object.entries(CATEGORY_ICONS).map(([key, Icon]) => (
                     <button key={key} type="button" aria-label={key} aria-pressed={editing.icon === key} onClick={() => set({ icon: key })}
-                      className={`h-10 rounded-lg flex items-center justify-center border ${editing.icon === key ? 'border-brand-500 bg-brand-500/15 text-brand-400' : 'border-transparent bg-surface-800 text-surface-400 hover:text-white'}`}>
+                      className={`h-10 rounded-lg flex items-center justify-center border ${editing.icon === key ? 'border-surface-50 bg-surface-800 text-logo' : 'border-transparent bg-surface-800 text-surface-300 hover:text-surface-50'}`}>
                       <Icon className="w-4 h-4" />
                     </button>
                   ))}
@@ -212,7 +201,7 @@ export default function AdminCategories() {
             <button type="button" onClick={close} className={BTN_PLAIN}>বাতিল</button>
             <button type="button" onClick={remove} disabled={saving} className={BTN_DANGER}>{saving ? 'হচ্ছে...' : 'ডিলিট করুন'}</button>
           </>}>
-          <p className="text-sm text-surface-300 mb-3">
+          <p className="mb-3 text-surface-200">
             “{deleting.name_bn}” মুছে যাবে।{kind === 'content' && ' এর ভেতরের কন্টেন্ট মুছবে না, শুধু এই ক্যাটাগরি থেকে সরবে।'}
           </p>
           <ErrorNote>{error}</ErrorNote>

@@ -1,8 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Edit2, Trash2, X, Save, ArrowLeft, Film } from 'lucide-react';
+import { ArrowLeft, Edit2, Film, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import type { Content, Episode, Season } from '../../types/database';
+import { bnNumber } from '../../lib/adminUsers';
 import ImageInput from '../../components/ImageInput';
+import AdminModal, { BTN_MAIN, BTN_PLAIN, ErrorNote, INPUT, LABEL } from './AdminModal';
+import { IconButton } from './AdminUI';
 
 type SeasonWithEpisodes = Season & { episodes: Episode[] };
 
@@ -19,9 +22,6 @@ interface EpisodeForm {
   thumbnail_url: string;
   duration_minutes: string;
 }
-
-const LABEL = 'block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5';
-const INPUT = 'w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm';
 
 const isPositiveInt = (v: string) => /^[1-9]\d*$/.test(v.trim());
 
@@ -164,28 +164,20 @@ export default function EpisodeManager({ series, onClose }: { series: Content; o
   const visibleSeasons = seasons.filter((s) => s.episodes.length > 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div role="dialog" aria-label="পর্ব ব্যবস্থাপনা"
-        className="bg-surface-900 rounded-2xl border border-surface-700 w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl">
-        <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-surface-800">
-          <div className="min-w-0">
-            <h3 className="font-semibold text-white">
-              {form ? (form.id ? 'পর্ব সম্পাদনা' : 'নতুন পর্ব যোগ') : 'পর্বসমূহ'}
-            </h3>
-            <p className="text-xs text-surface-400 truncate">{series.title}</p>
-          </div>
-          <button onClick={onClose} aria-label="বন্ধ করুন" className="text-surface-400 hover:text-white transition-colors">
-            <X className="w-5 h-5" />
+    <AdminModal wide title={form ? (form.id ? 'পর্ব সম্পাদনা' : 'নতুন পর্ব যোগ') : 'পর্বসমূহ'} subtitle={series.title} onClose={onClose}
+      footer={form ? (
+        <>
+          <button type="button" onClick={() => { setForm(null); setError(null); }} className={BTN_PLAIN}>
+            <ArrowLeft className="h-4 w-4" />বাতিল
           </button>
-        </div>
-
-        {error && (
-          <p role="alert" className="mx-6 mt-4 px-3.5 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
-            {error}
-          </p>
-        )}
-
-        <div className="overflow-y-auto flex-1 px-6 py-5">
+          <button type="button" onClick={handleSave} disabled={saving} className={BTN_MAIN}>{saving ? 'সেভ হচ্ছে...' : 'সেভ করুন'}</button>
+        </>
+      ) : (
+        <button type="button" onClick={openAdd} disabled={loading} className={BTN_MAIN}><Plus className="h-4 w-4" />নতুন পর্ব</button>
+      )}>
+      <div className="space-y-4">
+        <ErrorNote>{error}</ErrorNote>
+        <div>
           {form ? (
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -233,45 +225,39 @@ export default function EpisodeManager({ series, onClose }: { series: Content; o
               </div>
             </div>
           ) : loading ? (
-            <div className="space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-12 skeleton rounded-xl" />)}</div>
+            <div className="space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-12 skeleton" />)}</div>
           ) : visibleSeasons.length === 0 ? (
-            <div className="text-center py-10 text-surface-500">
-              <Film className="w-8 h-8 mx-auto mb-3 text-surface-600" />
+            <div className="py-10 text-center text-surface-300">
+              <Film className="mx-auto mb-3 h-10 w-10 text-logo" />
               এই সিরিজে এখনো কোনো পর্ব নেই
             </div>
           ) : (
             <div className="space-y-6">
               {visibleSeasons.map((season) => (
                 <section key={season.id}>
-                  <h4 className="text-sm font-semibold text-surface-300 mb-2">সিজন {season.season_number}</h4>
-                  <ul className="divide-y divide-surface-800 border border-surface-800 rounded-xl">
+                  <h4 className="mb-2 text-lg font-semibold text-surface-50">সিজন {bnNumber(season.season_number)}</h4>
+                  <ul className="divide-y divide-surface-700/60 rounded-lg bg-surface-800/60">
                     {season.episodes.map((ep) => (
-                      <li key={ep.id} className="flex items-center gap-3 px-4 py-2.5">
-                        <span className="text-sm font-semibold text-brand-400 w-8 flex-shrink-0">{ep.episode_number}</span>
+                      <li key={ep.id} className="flex items-center gap-3 py-2 pl-4 pr-1.5">
+                        <span className="w-7 flex-shrink-0 text-lg font-bold text-surface-50">{bnNumber(ep.episode_number)}</span>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-white truncate">{ep.title}</p>
-                          <p className="text-xs text-surface-500">
-                            {ep.duration_minutes ? `${ep.duration_minutes} মিনিট` : '—'}
-                            {!ep.video_url && !series.is_premium && <span className="text-yellow-500"> • ভিডিও নেই</span>}
+                          <p className="truncate font-medium text-surface-50">{ep.title}</p>
+                          <p className="flex flex-wrap gap-x-3 text-sm text-surface-400">
+                            {ep.duration_minutes && <span>{bnNumber(ep.duration_minutes)} মিনিট</span>}
+                            {!ep.video_url && !series.is_premium && <span className="text-brand-300">ভিডিও নেই</span>}
                           </p>
                         </div>
                         {deleteId === ep.id ? (
                           <div className="flex items-center gap-2">
                             <button onClick={() => setDeleteId(null)}
-                              className="px-2.5 py-1 rounded-lg text-xs text-surface-300 hover:bg-surface-800">বাতিল</button>
+                              className={`${BTN_PLAIN} !px-3 !py-2`}>বাতিল</button>
                             <button onClick={() => handleDelete(ep.id)}
-                              className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-red-500 hover:bg-red-600 text-white">ডিলিট করুন</button>
+                              className={`${BTN_MAIN} !px-3 !py-2`}>ডিলিট করুন</button>
                           </div>
                         ) : (
-                          <div className="flex items-center gap-1">
-                            <button onClick={() => openEdit(season, ep)} title="পর্ব সম্পাদনা"
-                              className="p-1.5 rounded-lg text-surface-400 hover:text-white hover:bg-surface-700 transition-colors">
-                              <Edit2 className="w-4 h-4" />
-                            </button>
-                            <button onClick={() => setDeleteId(ep.id)} title="পর্ব ডিলিট"
-                              className="p-1.5 rounded-lg text-surface-400 hover:text-red-400 hover:bg-red-500/10 transition-colors">
-                              <Trash2 className="w-4 h-4" />
-                            </button>
+                          <div className="flex">
+                            <IconButton label="পর্ব সম্পাদনা" icon={Edit2} onClick={() => openEdit(season, ep)} />
+                            <IconButton label="পর্ব ডিলিট" icon={Trash2} danger onClick={() => setDeleteId(ep.id)} />
                           </div>
                         )}
                       </li>
@@ -282,30 +268,7 @@ export default function EpisodeManager({ series, onClose }: { series: Content; o
             </div>
           )}
         </div>
-
-        <div className="flex justify-end gap-3 px-6 py-4 border-t border-surface-800">
-          {form ? (
-            <>
-              <button onClick={() => { setForm(null); setError(null); }}
-                className="flex items-center gap-2 px-4 py-2 text-sm text-surface-400 hover:text-white rounded-xl hover:bg-surface-800 transition-colors">
-                <ArrowLeft className="w-4 h-4" />
-                বাতিল
-              </button>
-              <button onClick={handleSave} disabled={saving}
-                className="flex items-center gap-2 px-5 py-2 bg-brand-500 hover:bg-brand-600 disabled:opacity-50 text-white font-semibold text-sm rounded-xl transition-colors">
-                <Save className="w-4 h-4" />
-                {saving ? 'সেভ হচ্ছে...' : 'সেভ করুন'}
-              </button>
-            </>
-          ) : (
-            <button onClick={openAdd} disabled={loading}
-              className="flex items-center gap-2 px-5 py-2 bg-brand-500 hover:bg-brand-600 disabled:opacity-50 text-white font-semibold text-sm rounded-xl transition-colors">
-              <Plus className="w-4 h-4" />
-              নতুন পর্ব
-            </button>
-          )}
-        </div>
       </div>
-    </div>
+    </AdminModal>
   );
 }
