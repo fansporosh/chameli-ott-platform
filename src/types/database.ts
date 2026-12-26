@@ -30,6 +30,7 @@ export interface Content {
   is_trending: boolean;
   view_count: number;
   genre_id: string | null;
+  created_at?: string;
   genres?: Genre;
 }
 

@@ -91,8 +91,8 @@ function ArtistView({ slug }: { slug: string }) {
       <header className="relative isolate overflow-hidden">
         {backdrop && (
           <div aria-hidden="true" className="absolute inset-0 -z-10">
-            <img src={backdrop} alt="" className="h-full w-full object-cover opacity-45" />
-            <div className="absolute inset-0 bg-gradient-to-t from-surface-950 via-surface-950/70 to-surface-950/40" />
+            <img src={backdrop} alt="" className="h-full w-full object-cover opacity-70" />
+            <div className="absolute inset-0 bg-gradient-to-t from-surface-950 via-surface-950/75 to-surface-950/30" />
           </div>
         )}
         <div className="flex flex-col gap-5 px-4 pb-8 pt-24 sm:flex-row sm:items-end sm:gap-8 sm:px-6 lg:gap-10 lg:px-8 lg:pb-12 lg:pt-32">

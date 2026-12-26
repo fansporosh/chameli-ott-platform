@@ -69,7 +69,7 @@ const ARTISTS: Record<string, DemoArtist> = {
     bioEn: 'She has carried her camera from the mangroves to the tea gardens. She directs documentaries and shoots them herself.' },
 };
 
-/** Artist, job, and the character in Bangla and English. */
+/** Artist, job, and the character in Bangla and English. The English follows the word "as". */
 type DemoCredit = [artist: string, job: ArtistJob, character?: string, characterEn?: string];
 
 /** By title slug, in the order they are listed. The Blender films have none. */
@@ -77,35 +77,35 @@ const CREDITS: Record<string, DemoCredit[]> = {
   // Movies
   'shesh-kheya': [['haidar-munshi', 'actor', 'রহমত আলী', 'Rahmat Ali'], ['sufia-dilruba', 'actor', 'জোহরা', 'Zohra'], ['nowshin-ariba', 'actor', 'পারুল', 'Parul'], ['nafisa-irtiza', 'director'], ['nafisa-irtiza', 'writer'], ['orko-dihan', 'composer']],
   'kuashar-shohor': [['rudra-mahtab', 'actor', 'আসিফ', 'Asif'], ['mehrin-kajori', 'actor', 'লীনা', 'Leena'], ['gulzar-patwary', 'actor', 'ওসি বরকত', 'OC Barkat'], ['junaid-prohor', 'actor', 'মিন্টু', 'Mintu'], ['sadman-turjo', 'director'], ['tasnuva-raida', 'cinematographer']],
-  'nil-jonaki': [['nowshin-ariba', 'actor', 'তিথি', 'Tithi'], ['israk-roddur', 'actor', 'সৌরভ', 'Sourav'], ['sufia-dilruba', 'actor', 'দাদি', 'Grandmother'], ['nafisa-irtiza', 'director'], ['senjuti-mehnaz', 'singer'], ['orko-dihan', 'composer']],
+  'nil-jonaki': [['nowshin-ariba', 'actor', 'তিথি', 'Tithi'], ['israk-roddur', 'actor', 'সৌরভ', 'Sourav'], ['sufia-dilruba', 'actor', 'দাদি', 'the grandmother'], ['nafisa-irtiza', 'director'], ['senjuti-mehnaz', 'singer'], ['orko-dihan', 'composer']],
   'purono-shohor': [['haidar-munshi', 'actor', 'আমজাদ সাহেব', 'Mr Amzad'], ['sufia-dilruba', 'actor', 'নীলুফার', 'Nilufar'], ['gulzar-patwary', 'director']],
   'lal-groher-chithi': [['mehrin-kajori', 'actor', 'নীলা', 'Nila'], ['rudra-mahtab', 'actor', 'কমান্ডার আদিব', 'Commander Adib'], ['sadman-turjo', 'director'], ['sadman-turjo', 'writer'], ['orko-dihan', 'composer']],
   'hashir-haat': [['shafqat-dipon', 'actor', 'বর নম্বর এক', 'Groom No. 1'], ['junaid-prohor', 'actor', 'বর নম্বর দুই', 'Groom No. 2'], ['faiza-rupkotha', 'actor', 'কনে ময়না', 'Moyna, the bride'], ['gulzar-patwary', 'actor', 'ঘটক কাশেম', 'Kashem the matchmaker'], ['sadman-turjo', 'director']],
-  'tushar': [['faiza-rupkotha', 'voice', 'লাল চাদরের কিশোরী', 'The girl in the red cloak'], ['haidar-munshi', 'narrator'], ['orko-dihan', 'composer']],
+  'tushar': [['faiza-rupkotha', 'voice', 'লাল চাদরের কিশোরী', 'the girl in the red cloak'], ['haidar-munshi', 'narrator'], ['orko-dihan', 'composer']],
 
   // Series
-  'rat-barotar-train': [['rudra-mahtab', 'actor', 'সাদিক', 'Sadik'], ['arunima-joarder', 'actor', 'মায়া', 'Maya'], ['haidar-munshi', 'actor', 'স্টেশনমাস্টার', 'The stationmaster'], ['sadman-turjo', 'director'], ['tasnuva-raida', 'cinematographer']],
-  'lalkuthi': [['mehrin-kajori', 'actor', 'ইরা', 'Ira'], ['israk-roddur', 'actor', 'নাবিল', 'Nabil'], ['sufia-dilruba', 'actor', 'কুঠির বৃদ্ধা', 'The old woman of the manor'], ['sadman-turjo', 'director'], ['orko-dihan', 'composer']],
-  'mess-number-tero': [['shafqat-dipon', 'actor', 'বাবলু', 'Bablu'], ['junaid-prohor', 'actor', 'তুহিন', 'Tuhin'], ['israk-roddur', 'actor', 'রনি', 'Rony'], ['gulzar-patwary', 'actor', 'বাড়িওয়ালা', 'The landlord'], ['nafisa-irtiza', 'director']],
+  'rat-barotar-train': [['rudra-mahtab', 'actor', 'সাদিক', 'Sadik'], ['arunima-joarder', 'actor', 'মায়া', 'Maya'], ['haidar-munshi', 'actor', 'স্টেশনমাস্টার', 'the stationmaster'], ['sadman-turjo', 'director'], ['tasnuva-raida', 'cinematographer']],
+  'lalkuthi': [['mehrin-kajori', 'actor', 'ইরা', 'Ira'], ['israk-roddur', 'actor', 'নাবিল', 'Nabil'], ['sufia-dilruba', 'actor', 'কুঠির বৃদ্ধা', 'the old woman of the manor'], ['sadman-turjo', 'director'], ['orko-dihan', 'composer']],
+  'mess-number-tero': [['shafqat-dipon', 'actor', 'বাবলু', 'Bablu'], ['junaid-prohor', 'actor', 'তুহিন', 'Tuhin'], ['israk-roddur', 'actor', 'রনি', 'Rony'], ['gulzar-patwary', 'actor', 'বাড়িওয়ালা', 'the landlord'], ['nafisa-irtiza', 'director']],
   'chorer-manush': [['arunima-joarder', 'actor', 'জরিনা', 'Jorina'], ['haidar-munshi', 'actor', 'মোল্লা চাচা', 'Uncle Molla'], ['rudra-mahtab', 'actor', 'করিম', 'Karim'], ['nafisa-irtiza', 'director'], ['tasnuva-raida', 'cinematographer']],
-  'tuntuni': [['faiza-rupkotha', 'voice', 'টুনটুনি আপা', 'Miss Tuntuni'], ['shafqat-dipon', 'voice', 'কাঠবিড়ালি', 'The squirrel'], ['senjuti-mehnaz', 'singer']],
+  'tuntuni': [['faiza-rupkotha', 'voice', 'টুনটুনি আপা', 'Miss Tuntuni'], ['shafqat-dipon', 'voice', 'কাঠবিড়ালি', 'the squirrel'], ['senjuti-mehnaz', 'singer']],
   'rannaghor': [['arunima-joarder', 'host'], ['tasnuva-raida', 'director']],
   'rater-adda': [['junaid-prohor', 'host'], ['orko-dihan', 'composer']],
 
   // Natok
-  'ek-cup-cha': [['israk-roddur', 'actor', 'অয়ন', 'Ayon'], ['nowshin-ariba', 'actor', 'শ্রাবণী', 'Shraboni'], ['gulzar-patwary', 'actor', 'চায়ের দোকানি', 'The tea seller'], ['nafisa-irtiza', 'director']],
-  'janalar-opashe': [['nowshin-ariba', 'actor', 'মিতু', 'Mitu'], ['sufia-dilruba', 'actor', 'মা', 'Mother'], ['nafisa-irtiza', 'director'], ['nafisa-irtiza', 'writer']],
-  'bharate-jamai': [['shafqat-dipon', 'actor', 'রাজু', 'Raju'], ['mehrin-kajori', 'actor', 'সুমি', 'Sumi'], ['gulzar-patwary', 'actor', 'শ্বশুর', 'The father-in-law'], ['sadman-turjo', 'director']],
+  'ek-cup-cha': [['israk-roddur', 'actor', 'অয়ন', 'Ayon'], ['nowshin-ariba', 'actor', 'শ্রাবণী', 'Shraboni'], ['gulzar-patwary', 'actor', 'চায়ের দোকানি', 'the tea seller'], ['nafisa-irtiza', 'director']],
+  'janalar-opashe': [['nowshin-ariba', 'actor', 'মিতু', 'Mitu'], ['sufia-dilruba', 'actor', 'মা', 'the mother'], ['nafisa-irtiza', 'director'], ['nafisa-irtiza', 'writer']],
+  'bharate-jamai': [['shafqat-dipon', 'actor', 'রাজু', 'Raju'], ['mehrin-kajori', 'actor', 'সুমি', 'Sumi'], ['gulzar-patwary', 'actor', 'শ্বশুর', 'the father-in-law'], ['sadman-turjo', 'director']],
 
   // Telefilms
   'megher-bari': [['israk-roddur', 'actor', 'অনিক', 'Anik'], ['arunima-joarder', 'actor', 'মেঘলা', 'Meghla'], ['nafisa-irtiza', 'director'], ['senjuti-mehnaz', 'singer']],
-  'shiuli-tola': [['sufia-dilruba', 'actor', 'মা', 'Mother'], ['rudra-mahtab', 'actor', 'ফিরে আসা ছেলে', 'The son who returns'], ['senjuti-mehnaz', 'actor', 'শিউলি', 'Shiuli'], ['gulzar-patwary', 'director']],
-  'ferar-pothe': [['haidar-munshi', 'actor', 'বাসচালক', 'The bus driver'], ['nowshin-ariba', 'actor', 'রেখা', 'Rekha'], ['shafqat-dipon', 'actor', 'হেলপার', 'The conductor'], ['sadman-turjo', 'director']],
+  'shiuli-tola': [['sufia-dilruba', 'actor', 'মা', 'the mother'], ['rudra-mahtab', 'actor', 'ফিরে আসা ছেলে', 'the son who returns'], ['senjuti-mehnaz', 'actor', 'শিউলি', 'Shiuli'], ['gulzar-patwary', 'director']],
+  'ferar-pothe': [['haidar-munshi', 'actor', 'বাসচালক', 'the bus driver'], ['nowshin-ariba', 'actor', 'রেখা', 'Rekha'], ['shafqat-dipon', 'actor', 'হেলপার', 'the conductor'], ['sadman-turjo', 'director']],
 
   // Short films
-  'shesh-rickshaw': [['rudra-mahtab', 'actor', 'রিকশাচালক', 'The rickshaw driver'], ['haidar-munshi', 'actor', 'বৃদ্ধ যাত্রী', 'The elderly passenger'], ['tasnuva-raida', 'director']],
-  'chhatar-golpo': [['faiza-rupkotha', 'actor', 'ছাতার মেয়েটি', 'The girl with the umbrella'], ['israk-roddur', 'actor', 'পথচারী', 'The passer-by'], ['nafisa-irtiza', 'director']],
-  'kagojer-nouka': [['arunima-joarder', 'actor', 'স্কুলশিক্ষিকা', 'The schoolteacher'], ['tasnuva-raida', 'director'], ['orko-dihan', 'composer']],
+  'shesh-rickshaw': [['rudra-mahtab', 'actor', 'রিকশাচালক', 'the rickshaw driver'], ['haidar-munshi', 'actor', 'বৃদ্ধ যাত্রী', 'the elderly passenger'], ['tasnuva-raida', 'director']],
+  'chhatar-golpo': [['faiza-rupkotha', 'actor', 'ছাতার মেয়েটি', 'the girl with the umbrella'], ['israk-roddur', 'actor', 'পথচারী', 'the passer-by'], ['nafisa-irtiza', 'director']],
+  'kagojer-nouka': [['arunima-joarder', 'actor', 'স্কুলশিক্ষিকা', 'the schoolteacher'], ['tasnuva-raida', 'director'], ['orko-dihan', 'composer']],
 
   // Documentaries
   'sundarban': [['tasnuva-raida', 'director'], ['tasnuva-raida', 'cinematographer'], ['haidar-munshi', 'narrator'], ['orko-dihan', 'composer']],

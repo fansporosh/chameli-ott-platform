@@ -109,7 +109,7 @@ export async function fetchArtistProfile(slug: string): Promise<ArtistProfile | 
   }
   const works = [...byContent.values()].sort((a, b) =>
     (b.content.release_year ?? 0) - (a.content.release_year ?? 0)
-    || a.content.title.localeCompare(b.content.title, 'bn'));
+    || (b.content.created_at ?? '').localeCompare(a.content.created_at ?? ''));
   if (works.length === 0) return { artist, works, partners: [] };
 
   const { data: partnerRows } = await supabase
