@@ -7,6 +7,8 @@ export default {
         sans: ['"Anek Bangla"', 'system-ui', 'sans-serif'],
       },
       colors: {
+        // The orange of the wordmark, used for icons
+        logo: '#ff7421',
         brand: {
           50: '#fff1ef',
           100: '#ffdfdb',

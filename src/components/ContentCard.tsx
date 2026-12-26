@@ -37,7 +37,7 @@ export default function ContentCard({ content, showProgress = false, progress = 
         </div>
 
         {content.is_premium && (
-          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded bg-surface-950/80 px-1.5 py-0.5 text-xs font-semibold text-amber-300">
+          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded bg-surface-950/80 px-1.5 py-0.5 text-xs font-semibold text-logo">
             <Crown className="h-3 w-3" />
             {isBangla ? 'প্রিমিয়াম' : 'Premium'}
           </span>
@@ -56,7 +56,7 @@ export default function ContentCard({ content, showProgress = false, progress = 
         {!!content.release_year && <span>{formatNumber(content.release_year, isBangla)}</span>}
         {!!content.imdb_rating && (
           <span className="inline-flex items-center gap-1">
-            <Star className="h-3 w-3 fill-current" />
+            <Star className="h-3 w-3 text-logo fill-current" />
             {formatNumber(content.imdb_rating, isBangla)}
           </span>
         )}

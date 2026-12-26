@@ -11,14 +11,14 @@ export default function ContentMeta({ content, className = '' }: { content: Cont
   return (
     <div className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 text-base text-surface-200 ${className}`}>
       {content.is_premium && (
-        <span className="inline-flex items-center gap-1.5 font-semibold text-amber-300">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-logo">
           <Crown className="h-4 w-4" />
           {isBangla ? 'প্রিমিয়াম' : 'Premium'}
         </span>
       )}
       {!!content.imdb_rating && (
         <span className="inline-flex items-center gap-1 font-semibold text-surface-50">
-          <Star className="h-4 w-4 fill-current" />
+          <Star className="h-4 w-4 text-logo fill-current" />
           {formatNumber(content.imdb_rating, isBangla)}
         </span>
       )}
