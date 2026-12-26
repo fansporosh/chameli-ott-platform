@@ -7,7 +7,7 @@ export default function JasmineMark({ className = '' }: { className?: string }) 
       {PETALS.map((angle) => (
         <ellipse key={angle} cx="12" cy="6" rx="3.7" ry="5" fill="#fbfaf5" transform={`rotate(${angle} 12 12)`} />
       ))}
-      <circle cx="12" cy="12" r="2.4" fill="#e3241d" />
+      <circle cx="12" cy="12" r="2.4" fill="#ff7421" />
     </svg>
   );
 }
