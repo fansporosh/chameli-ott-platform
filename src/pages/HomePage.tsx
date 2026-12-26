@@ -15,6 +15,44 @@ const PLAN_BENEFITS = [
   { bn: 'শুধুমাত্র চামেলিতে অরিজিনাল সিরিজ', en: 'Original series only on Chameli' },
 ];
 
+// Kept outside the component: ContentRow loads again whenever its loader is a new function
+const loadTrending = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('is_trending', true).order('view_count', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadMovies = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'movie').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadSeries = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'series').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadShorts = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'short').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadNatok = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'natok').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadTelefilms = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'telefilm').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadMusic = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'music').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadSports = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'sports').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadRecent = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+
 export default function HomePage() {
   const { language, t } = useLanguage();
   const isBangla = language === 'bn';
@@ -29,51 +67,6 @@ export default function HomePage() {
       .limit(10)
       .then(({ data }) => { if (data) setTopContent(data as Content[]); });
   }, []);
-
-  const load = (type?: string, genre?: string) => async (): Promise<Content[]> => {
-    let q = supabase.from('content').select('*, genres(*)');
-    if (type) q = q.eq('content_type', type);
-    if (genre) q = (q as ReturnType<typeof supabase.from>).eq('genres.slug', genre);
-    const { data } = await q.order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-
-  const loadTrending = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('is_trending', true).order('view_count', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadMovies = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'movie').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadSeries = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'series').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadShorts = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'short').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadNatok = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'natok').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadTelefilms = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'telefilm').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadMusic = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'music').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadSports = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'sports').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadRecent = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
 
   return (
     <div className="min-h-screen">
