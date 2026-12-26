@@ -78,7 +78,7 @@ const translations = {
     'plans.monthly': 'Monthly',
     'plans.yearly': 'Yearly',
     'plans.save': 'Save 20%',
-    'plans.mostPopular': 'MOST POPULAR',
+    'plans.mostPopular': 'Most popular',
     'plans.free': 'Free',
 
     // Auth

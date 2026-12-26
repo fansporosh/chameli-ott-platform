@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Play, Info, Star, Crown } from 'lucide-react';
+import { Play, Info } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
-import { contentPath, contentTypeLabel, contentDescription, contentTitle, genreName } from '../lib/content';
+import ContentMeta from './ContentMeta';
+import { contentPath, contentDescription, contentTitle } from '../lib/content';
 import type { Content } from '../types/database';
 
 const HERO_HEIGHT = 'h-[78svh] min-h-[32rem] max-h-[56rem]';
@@ -74,8 +75,6 @@ export default function HeroSection() {
   const current = featured[currentIndex];
   const fallback = 'https://images.pexels.com/photos/7991579/pexels-photo-7991579.jpeg?auto=compress&cs=tinysrgb&w=1600';
   const heroImage = imageError[current.id] ? fallback : (current.poster_url || current.thumbnail_url || fallback);
-  const hours = Math.floor((current.duration_minutes || 0) / 60);
-  const minutes = (current.duration_minutes || 0) % 60;
 
   return (
     <section
@@ -103,29 +102,7 @@ export default function HeroSection() {
             {contentTitle(current, isBangla)}
           </h1>
 
-          <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-base text-surface-200">
-            {current.is_premium && (
-              <span className="inline-flex items-center gap-1.5 font-semibold text-amber-300">
-                <Crown className="h-4 w-4" />
-                {isBangla ? 'প্রিমিয়াম' : 'Premium'}
-              </span>
-            )}
-            {current.imdb_rating && (
-              <span className="inline-flex items-center gap-1 font-semibold text-surface-50">
-                <Star className="h-4 w-4 fill-current" />
-                {current.imdb_rating}
-              </span>
-            )}
-            <span>{contentTypeLabel(current.content_type, isBangla)}</span>
-            {current.genres && <span>{genreName(current.genres, isBangla)}</span>}
-            {current.release_year && <span>{current.release_year}</span>}
-            {current.duration_minutes && current.content_type === 'movie' && (
-              <span>{isBangla ? `${hours} ঘ. ${minutes} মি.` : `${hours}h ${minutes}m`}</span>
-            )}
-            {current.rating && (
-              <span className="rounded border border-surface-300/60 px-1.5 text-sm">{current.rating}</span>
-            )}
-          </div>
+          <ContentMeta content={current} className="mb-3" />
 
           {contentDescription(current, isBangla) && (
             <p className="mb-6 max-w-xl text-base leading-relaxed text-surface-200 line-clamp-2 sm:line-clamp-3">

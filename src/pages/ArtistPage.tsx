@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Play } from 'lucide-react';
+import { Play, User } from 'lucide-react';
 import ArtistCard from '../components/ArtistCard';
 import ArtistPortrait from '../components/ArtistPortrait';
 import ContentCard from '../components/ContentCard';
+import EmptyState from '../components/EmptyState';
 import { LISTING_GRID } from '../components/ListingPage';
 import { useLanguage } from '../hooks/useLanguage';
 import { artistBio, artistName, creditText, fetchArtistProfile, jobLabel, type ArtistProfile } from '../lib/artists';
-import { contentPath, contentTitle, contentTypeLabel } from '../lib/content';
+import { contentPath, contentTitle, contentTypeLabel, formatNumber } from '../lib/content';
 import type { ContentType } from '../types/database';
 
 export default function ArtistPage() {
@@ -52,19 +53,20 @@ function ArtistView({ slug }: { slug: string }) {
   }
 
   if (!profile) {
+    const failed = status === 'error';
     return (
-      <div className="flex min-h-[70vh] flex-col items-center justify-center px-4 pt-24 text-center">
-        <h1 className="text-2xl font-bold text-surface-50">
-          {status === 'error'
+      <div className="flex min-h-screen items-center justify-center pt-nav">
+        <EmptyState
+          icon={User}
+          title={failed
             ? (isBangla ? 'শিল্পীর পেজটি লোড হয়নি' : 'This page did not load')
             : (isBangla ? 'এই শিল্পীকে পাওয়া যায়নি' : 'Artist not found')}
-        </h1>
-        <p className="mt-2 text-surface-300">
-          {status === 'error'
+          text={failed
             ? (isBangla ? 'ইন্টারনেট সংযোগ দেখে পেজটি আবার খুলুন।' : 'Check your connection, then open the page again.')
             : (isBangla ? 'সার্চে নাম লিখে খুঁজে দেখুন।' : 'Try searching for the name.')}
-        </p>
-        <Link to="/" className="btn-secondary mt-6">{isBangla ? 'হোমে যান' : 'Go to home'}</Link>
+        >
+          <Link to="/" className="btn-primary">{isBangla ? 'হোমে যান' : 'Go to home'}</Link>
+        </EmptyState>
       </div>
     );
   }
@@ -72,7 +74,6 @@ function ArtistView({ slug }: { slug: string }) {
   const { artist, works, partners } = profile;
   const name = artistName(artist, isBangla);
   const bio = artistBio(artist, isBangla);
-  const number = (n: number) => n.toLocaleString(isBangla ? 'bn-BD' : 'en-US', { useGrouping: false });
 
   // Most frequent first, for the jobs under the name and the filter buttons
   const byCount = <T,>(values: T[]) => {
@@ -139,7 +140,7 @@ function ArtistView({ slug }: { slug: string }) {
                 className={`chip ${type === value ? 'chip-active' : ''}`}
               >
                 {value ? contentTypeLabel(value, isBangla) : (isBangla ? 'সব' : 'All')}
-                <span className="ml-2 opacity-70">{number(count)}</span>
+                <span className="ml-2 opacity-70">{formatNumber(count, isBangla)}</span>
               </button>
             ))}
           </div>
@@ -161,7 +162,7 @@ function ArtistView({ slug }: { slug: string }) {
                 <ArtistCard
                   artist={partner.artist}
                   note={isBangla
-                    ? `একসঙ্গে ${number(partner.shared)}টি কাজ`
+                    ? `একসঙ্গে ${formatNumber(partner.shared, true)}টি কাজ`
                     : `${partner.shared} ${partner.shared === 1 ? 'title' : 'titles'} together`}
                 />
               </li>

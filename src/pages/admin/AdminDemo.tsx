@@ -50,7 +50,7 @@ export default function AdminDemo() {
     ].filter(Boolean);
     const text = added > 0
       ? `${bn(added)}টি ডেমো টাইটেল সাইটে যোগ হয়েছে।`
-      : artistsSaved ? 'ডেমো টাইটেলগুলোতে শিল্পী যোগ হয়েছে।' : '';
+      : artistsSaved ? 'ডেমো টাইটেলগুলোতে শিল্পী যোগ হয়েছে।' : 'কাজটি পুরো হয়নি।';
     return problems.length === 0
       ? { ok: true, text }
       : { ok: false, text: `${text} তবে ${problems.join(' ')} মাইগ্রেশন বসিয়ে ডেমো মুছে আবার যোগ করুন।` };

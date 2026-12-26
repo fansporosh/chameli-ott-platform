@@ -72,8 +72,9 @@ export default function CreditsManager({ content, onClose }: { content: Content;
     setError(null);
     const { error: err } = await supabase.rpc('set_content_credits', {
       p_content_id: content.id,
-      p_credits: rows.map(({ key: _key, ...row }) => ({
-        ...row,
+      p_credits: rows.map((row) => ({
+        cast_id: row.cast_id,
+        job: row.job,
         // Hidden for other jobs, so don't keep what was typed before the job changed
         character_name: hasCharacter(row.job) ? row.character_name : '',
         character_name_en: hasCharacter(row.job) ? row.character_name_en : '',

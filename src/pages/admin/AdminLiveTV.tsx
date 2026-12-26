@@ -22,6 +22,7 @@ export default function AdminLiveTV() {
   const [showModal, setShowModal] = useState(false);
   const [editItem, setEditItem] = useState<Partial<TVChannel>>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
   useEffect(() => {
@@ -46,8 +47,8 @@ export default function AdminLiveTV() {
     !search || c.name.toLowerCase().includes(search.toLowerCase()) || c.name_bn.includes(search)
   );
 
-  const openEdit = (item: TVChannel) => { setEditItem({ ...item }); setShowModal(true); };
-  const openAdd = () => { setEditItem({ ...EMPTY }); setShowModal(true); };
+  const openEdit = (item: TVChannel) => { setEditItem({ ...item }); setSaveError(null); setShowModal(true); };
+  const openAdd = () => { setEditItem({ ...EMPTY }); setSaveError(null); setShowModal(true); };
   const closeModal = () => { setShowModal(false); setEditItem(EMPTY); };
 
   const set = (key: keyof TVChannel, val: any) => setEditItem((s) => ({ ...s, [key]: val }));
@@ -56,13 +57,20 @@ export default function AdminLiveTV() {
     if (!editItem.name) return;
     setSaving(true);
     const { category: _cat, ...rest } = editItem as any;
-    const payload = { ...rest, slug: rest.slug || slugify(rest.name || '') };
-    if (rest.id) {
-      await supabase.from('tv_channels').update(payload).eq('id', rest.id);
-    } else {
-      await supabase.from('tv_channels').insert(payload);
-    }
+    const payload = {
+      ...rest,
+      slug: rest.slug || slugify(rest.name || ''),
+      stream_url: rest.stream_url?.trim() || null,
+      category_id: rest.category_id || null,
+    };
+    const { error } = rest.id
+      ? await supabase.from('tv_channels').update(payload).eq('id', rest.id)
+      : await supabase.from('tv_channels').insert(payload);
     setSaving(false);
+    if (error) {
+      setSaveError(`সেভ করা যায়নি: ${error.message}`);
+      return;
+    }
     closeModal();
     fetchChannels();
   };
@@ -167,6 +175,11 @@ export default function AdminLiveTV() {
               <h3 className="font-semibold text-white">{editItem.id ? 'চ্যানেল সম্পাদনা' : 'নতুন চ্যানেল'}</h3>
               <button onClick={closeModal} className="text-surface-400 hover:text-white"><X className="w-5 h-5" /></button>
             </div>
+            {saveError && (
+              <p role="alert" className="mx-6 mt-4 px-3.5 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+                {saveError}
+              </p>
+            )}
             <div className="overflow-y-auto flex-1 px-6 py-5">
               <div className="grid grid-cols-2 gap-4">
                 <div>

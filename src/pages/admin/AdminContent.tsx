@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import {
   Plus, Edit2, Trash2, Search, X, Save, Star, TrendingUp, Zap,
-  ChevronLeft, ChevronRight, Drama
+  ChevronLeft, ChevronRight, Drama, ListVideo
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import type { Content, Genre } from '../../types/database';
 import ImageInput from '../../components/ImageInput';
 import CreditsManager from './CreditsManager';
+import EpisodeManager from './EpisodeManager';
 
 const TYPES = [
   { value: 'movie', label: 'মুভি' },
@@ -52,6 +53,7 @@ export default function AdminContent() {
   const [editItem, setEditItem] = useState<Partial<Content>>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [creditsFor, setCreditsFor] = useState<Content | null>(null);
+  const [episodesFor, setEpisodesFor] = useState<Content | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
   useEffect(() => {
@@ -228,6 +230,13 @@ export default function AdminContent() {
                         <Drama className="w-4 h-4" />
                         শিল্পী
                       </button>
+                      {item.content_type === 'series' && (
+                        <button onClick={() => setEpisodesFor(item)} title="পর্বসমূহ"
+                          className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium text-brand-400 hover:text-white hover:bg-surface-700 transition-colors">
+                          <ListVideo className="w-4 h-4" />
+                          পর্ব
+                        </button>
+                      )}
                       <button onClick={() => openEdit(item)}
                         className="p-1.5 rounded-lg text-surface-400 hover:text-white hover:bg-surface-700 transition-colors">
                         <Edit2 className="w-4 h-4" />
@@ -430,6 +439,7 @@ export default function AdminContent() {
       )}
 
       {creditsFor && <CreditsManager content={creditsFor} onClose={() => setCreditsFor(null)} />}
+      {episodesFor && <EpisodeManager series={episodesFor} onClose={() => setEpisodesFor(null)} />}
 
       {/* Delete confirm */}
       {deleteConfirm && (

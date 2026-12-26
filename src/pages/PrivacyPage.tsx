@@ -1,5 +1,5 @@
 import LegalPageView from '../components/LegalPageView';
 
 export default function PrivacyPage() {
-  return <LegalPageView pageType="privacy" fallbackTitle="গোপনীয়তা নীতি" />;
+  return <LegalPageView pageType="privacy" title={{ bn: 'গোপনীয়তা নীতি', en: 'Privacy policy' }} />;
 }

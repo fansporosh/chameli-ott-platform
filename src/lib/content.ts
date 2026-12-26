@@ -1,4 +1,4 @@
-import type { Content, Genre } from '../types/database';
+import type { Content } from '../types/database';
 
 export const FALLBACK_IMAGE = 'https://images.pexels.com/photos/7991579/pexels-photo-7991579.jpeg?auto=compress&cs=tinysrgb&w=600';
 
@@ -48,18 +48,61 @@ export function localized<T extends {
   return { ...item, title: contentTitle(item, isBangla), description: contentDescription(item, isBangla) };
 }
 
-// Genres are stored with English names only
-const GENRE_NAMES_BN: Record<string, string> = {
+// Genre and plan text is stored in English only, so known values are translated here.
+// Anything added later in the admin panel shows as typed.
+const GENRES_BN: Record<string, string> = {
   'action-thriller': 'অ্যাকশন ও থ্রিলার',
-  drama: 'ড্রামা',
-  romance: 'রোমান্স',
-  comedy: 'কমেডি',
-  horror: 'হরর',
-  documentary: 'ডকুমেন্টারি',
-  classic: 'ক্লাসিক',
+  'drama': 'ড্রামা',
+  'romance': 'রোমান্স',
+  'comedy': 'কমেডি',
+  'horror': 'হরর',
+  'documentary': 'ডকুমেন্টারি',
+  'classic': 'ক্লাসিক',
   'sci-fi': 'সায়েন্স ফিকশন',
 };
 
-export function genreName(genre: Pick<Genre, 'name' | 'slug'>, isBangla: boolean): string {
-  return (isBangla && GENRE_NAMES_BN[genre.slug]) || genre.name;
+export function genreName(genre: { name: string; slug: string }, isBangla: boolean): string {
+  return (isBangla && GENRES_BN[genre.slug]) || genre.name;
+}
+
+const PLAN_TEXT_BN: Record<string, string> = {
+  'Basic': 'বেসিক',
+  'Premium': 'প্রিমিয়াম',
+  'Premium Plus': 'প্রিমিয়াম প্লাস',
+  'Enjoy free content with ads': 'বিজ্ঞাপনসহ ফ্রি কন্টেন্ট দেখুন',
+  'Watch all content in HD': 'সব কন্টেন্ট এইচডিতে দেখুন',
+  'The ultimate viewing experience': 'দেখার সেরা অভিজ্ঞতা',
+  'Watch free content': 'ফ্রি কন্টেন্ট দেখুন',
+  'Ad-supported': 'বিজ্ঞাপনসহ',
+  'SD quality': 'এসডি মান',
+  'Watch on 1 device': '১টি ডিভাইসে দেখুন',
+  'Unlimited content access': 'সব কন্টেন্ট দেখার সুবিধা',
+  'Ad-free experience': 'বিজ্ঞাপন ছাড়া',
+  'HD quality': 'এইচডি মান',
+  'Watch on 2 devices': '২টি ডিভাইসে দেখুন',
+  'Download for offline': 'অফলাইনে দেখতে ডাউনলোড',
+  '4K Ultra HD quality': 'ফোর-কে আল্ট্রা এইচডি মান',
+  'Watch on 4 devices': '৪টি ডিভাইসে দেখুন',
+  'Early access to originals': 'অরিজিনাল সবার আগে দেখুন',
+};
+
+// Profiles may store a plan by slug instead of by name
+const PLAN_SLUGS: Record<string, string> = { 'basic': 'Basic', 'premium': 'Premium', 'premium-plus': 'Premium Plus' };
+
+export function planText(value: string, isBangla: boolean): string {
+  const text = PLAN_SLUGS[value] || value;
+  return (isBangla && PLAN_TEXT_BN[text]) || text;
+}
+
+export function formatNumber(value: number, isBangla: boolean): string {
+  return value.toLocaleString(isBangla ? 'bn-BD' : 'en-US', { useGrouping: false });
+}
+
+export function durationLabel(totalMinutes: number, isBangla: boolean): string {
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  const parts = isBangla
+    ? [hours && `${formatNumber(hours, true)} ঘণ্টা`, minutes && `${formatNumber(minutes, true)} মিনিট`]
+    : [hours && `${hours}h`, minutes && `${minutes}m`];
+  return parts.filter(Boolean).join(' ');
 }

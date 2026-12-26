@@ -3,7 +3,7 @@
 Images and clips for the titles added from Admin > ডেমো কন্টেন্ট. Once those have
 been removed for good, this folder can be deleted.
 
-The artwork and clips were drawn for this project and are free to use in it,
+The artwork, clips and their music were made for this project and are free to use in it,
 except these three open movies by the Blender Foundation, used under
 [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/).
 Changes: shortened, resized and re-encoded; the images are frames from the films.
