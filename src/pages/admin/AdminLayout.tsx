@@ -14,7 +14,7 @@ const NAV_GROUPS = [
       { path: '/admin/live-tv', icon: Radio, label: 'লাইভ টিভি' },
       { path: '/admin/artists', icon: Drama, label: 'শিল্পী' },
       { path: '/admin/categories', icon: LayoutGrid, label: 'ক্যাটাগরি' },
-      { path: '/admin/genres', icon: Tag, label: 'জেনরে' },
+      { path: '/admin/genres', icon: Tag, label: 'জনরা' },
       { path: '/admin/demo', icon: Sparkles, label: 'ডেমো কন্টেন্ট' },
     ],
   },

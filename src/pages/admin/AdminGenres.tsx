@@ -56,8 +56,8 @@ export default function AdminGenres() {
 
   return (
     <div className="space-y-6">
-      <PageHead title="জেনরে" text={`মোট ${bnNumber(genres.length)}টি জেনরে`}>
-        <button type="button" onClick={openAdd} className={BTN_MAIN}><Plus className="h-4 w-4" />নতুন জেনরে</button>
+      <PageHead title="জনরা" text={`মোট ${bnNumber(genres.length)}টি জনরা`}>
+        <button type="button" onClick={openAdd} className={BTN_MAIN}><Plus className="h-4 w-4" />নতুন জনরা</button>
       </PageHead>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -81,7 +81,7 @@ export default function AdminGenres() {
       </div>
 
       {showModal && (
-        <AdminModal title={editItem.id ? 'জেনরে সম্পাদনা' : 'নতুন জেনরে'} onClose={closeModal} footer={<>
+        <AdminModal title={editItem.id ? 'জনরা সম্পাদনা' : 'নতুন জনরা'} onClose={closeModal} footer={<>
           <button type="button" onClick={closeModal} className={BTN_PLAIN}>বাতিল</button>
           <button type="button" onClick={handleSave} disabled={saving || !editItem.name} className={BTN_MAIN}>{saving ? 'সেভ হচ্ছে...' : 'সেভ করুন'}</button>
         </>}>
@@ -100,7 +100,7 @@ export default function AdminGenres() {
       )}
 
       {deleteConfirm && (
-        <ConfirmDialog title="জেনরে ডিলিট করবেন?" text="এই জেনরে ব্যবহার করা কন্টেন্ট প্রভাবিত হবে।" action="ডিলিট করুন"
+        <ConfirmDialog title="জনরা ডিলিট করবেন?" text="এই জনরা ব্যবহার করা কন্টেন্ট প্রভাবিত হবে।" action="ডিলিট করুন"
           onCancel={() => setDeleteConfirm(null)} onConfirm={() => handleDelete(deleteConfirm)} />
       )}
     </div>

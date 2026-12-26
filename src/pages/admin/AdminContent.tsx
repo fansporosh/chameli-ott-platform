@@ -292,7 +292,7 @@ export default function AdminContent() {
                   {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
               </Field>
-              <Field label="জেনরে">
+              <Field label="জনরা">
                 <select className={INPUT} value={editItem.genre_id || ''} onChange={(e) => set('genre_id', e.target.value || null)}>
                   <option value="">বেছে নিন</option>
                   {genres.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}

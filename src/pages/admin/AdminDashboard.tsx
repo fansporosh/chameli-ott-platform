@@ -32,7 +32,7 @@ const QUICK_LINKS = [
   { label: 'নতুন কন্টেন্ট যোগ করুন', path: '/admin/content', icon: Film },
   { label: 'চ্যানেল যোগ করুন', path: '/admin/live-tv', icon: Radio },
   { label: 'ক্যাটাগরি যোগ করুন', path: '/admin/categories', icon: LayoutGrid },
-  { label: 'জেনরে সাজান', path: '/admin/genres', icon: Tag },
+  { label: 'জনরা সাজান', path: '/admin/genres', icon: Tag },
   { label: 'ব্যবহারকারী দেখুন', path: '/admin/users', icon: Users },
   { label: 'সেটিংস বদলান', path: '/admin/settings', icon: Settings },
 ];
@@ -98,7 +98,7 @@ export default function AdminDashboard() {
     { label: 'প্রিমিয়াম কন্টেন্ট', value: stats.premiumContent, icon: Crown, link: '/admin/content' },
     { label: 'ট্রেন্ডিং', value: stats.trendingContent, icon: TrendingUp, link: '/admin/content' },
     { label: 'ফিচার্ড', value: stats.featuredContent, icon: Star, link: '/admin/content' },
-    { label: 'জেনরে', value: stats.totalGenres, icon: Tag, link: '/admin/genres' },
+    { label: 'জনরা', value: stats.totalGenres, icon: Tag, link: '/admin/genres' },
   ];
 
   return (
