@@ -1,23 +1,11 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Film, Ghost, Clapperboard, Award, Rocket, Heart, Laugh } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
+import { categoryIcon } from '../lib/categoryIcons';
 import { genreName } from '../lib/content';
 import { PageHeader } from '../components/ListingPage';
 import type { Genre } from '../types/database';
-import type { LucideIcon } from 'lucide-react';
-
-const genreIcons: Record<string, LucideIcon> = {
-  'action-thriller': Film,
-  'drama': Clapperboard,
-  'romance': Heart,
-  'comedy': Laugh,
-  'horror': Ghost,
-  'documentary': Award,
-  'classic': Award,
-  'sci-fi': Rocket,
-};
 
 export default function GenresPage() {
   const [genres, setGenres] = useState<Genre[]>([]);
@@ -60,7 +48,7 @@ export default function GenresPage() {
         {loading
           ? [...Array(8)].map((_, i) => <div key={i} className="skeleton h-20" />)
           : genres.map((genre) => {
-            const Icon = genreIcons[genre.slug] || Film;
+            const Icon = categoryIcon(genre.icon);
             const count = contentCounts[genre.id] || 0;
             return (
               <Link

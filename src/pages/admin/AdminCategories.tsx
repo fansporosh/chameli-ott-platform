@@ -2,11 +2,11 @@ import { useState, useEffect, useCallback } from 'react';
 import { Edit2, Lock, Plus, Radio, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { BUILT_IN_CATEGORIES, CATEGORY_FIELDS, isInCategory } from '../../lib/categories';
-import { CATEGORY_ICONS, categoryIcon } from '../../lib/categoryIcons';
+import { categoryIcon } from '../../lib/categoryIcons';
 import { bnNumber } from '../../lib/adminUsers';
 import type { ContentCategory } from '../../types/database';
 import AdminModal, { BTN_DANGER, BTN_MAIN, BTN_PLAIN, ErrorNote, INPUT, LABEL, PANEL } from './AdminModal';
-import { IconButton, PageHead } from './AdminUI';
+import { IconButton, IconPicker, PageHead } from './AdminUI';
 
 type Kind = 'content' | 'tv';
 type Category = Pick<ContentCategory, 'id' | 'name' | 'name_bn' | 'slug' | 'icon' | 'sort_order'>
@@ -174,17 +174,7 @@ export default function AdminCategories() {
                 <input type="number" className={INPUT} value={editing.sort_order} onChange={(e) => set({ sort_order: e.target.value as unknown as number })} /></label>
             </div>
             {kind === 'content' && <>
-              <fieldset>
-                <legend className={LABEL}>আইকন</legend>
-                <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
-                  {Object.entries(CATEGORY_ICONS).map(([key, Icon]) => (
-                    <button key={key} type="button" aria-label={key} aria-pressed={editing.icon === key} onClick={() => set({ icon: key })}
-                      className={`h-10 rounded-lg flex items-center justify-center border ${editing.icon === key ? 'border-surface-50 bg-surface-800 text-logo' : 'border-transparent bg-surface-800 text-surface-300 hover:text-surface-50'}`}>
-                      <Icon className="w-4 h-4" />
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
+              <IconPicker value={editing.icon} onChange={(icon) => set({ icon })} />
               <label className="block"><span className={LABEL}>বাংলা বিবরণ</span>
                 <textarea rows={2} className={`${INPUT} resize-none`} value={editing.description_bn ?? ''} onChange={(e) => set({ description_bn: e.target.value })} /></label>
               <label className="block"><span className={LABEL}>ইংরেজি বিবরণ</span>

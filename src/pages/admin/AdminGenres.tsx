@@ -2,9 +2,10 @@ import { useState, useEffect } from 'react';
 import { Edit2, Plus, Tag, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { bnNumber } from '../../lib/adminUsers';
+import { CATEGORY_ICONS } from '../../lib/categoryIcons';
 import type { Genre } from '../../types/database';
 import AdminModal, { BTN_MAIN, BTN_PLAIN, INPUT, PANEL } from './AdminModal';
-import { ConfirmDialog, Field, IconButton, PageHead } from './AdminUI';
+import { ConfirmDialog, Field, IconButton, IconPicker, PageHead } from './AdminUI';
 
 const EMPTY: Partial<Genre> = { name: '', slug: '', icon: '' };
 
@@ -65,7 +66,7 @@ export default function AdminGenres() {
         ) : genres.map((genre) => (
           <div key={genre.id} className={`${PANEL} flex items-center gap-4 py-3 pl-4 pr-2`}>
             <span className="flex w-7 flex-shrink-0 justify-center">
-              {genre.icon ? <span className="text-xl">{genre.icon}</span> : <Tag className="h-5 w-5 text-logo" />}
+              <GenreIcon icon={genre.icon} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold text-surface-50">{genre.name}</p>
@@ -93,10 +94,7 @@ export default function AdminGenres() {
               <input className={INPUT} value={editItem.slug || ''} placeholder="drama"
                 onChange={(e) => setEditItem({ ...editItem, slug: e.target.value })} />
             </Field>
-            <Field label="আইকন (ইমোজি)">
-              <input className={INPUT} value={editItem.icon || ''} placeholder="🎭"
-                onChange={(e) => setEditItem({ ...editItem, icon: e.target.value })} />
-            </Field>
+            <IconPicker value={editItem.icon} onChange={(icon) => setEditItem({ ...editItem, icon })} />
           </div>
         </AdminModal>
       )}
@@ -107,4 +105,12 @@ export default function AdminGenres() {
       )}
     </div>
   );
+}
+
+/** The column holds an icon name, or an emoji typed before the picker existed. */
+function GenreIcon({ icon }: { icon: string | null }) {
+  const Icon = CATEGORY_ICONS[icon ?? ''];
+  if (!Icon && icon && /\p{Extended_Pictographic}/u.test(icon)) return <span className="text-xl">{icon}</span>;
+  const Shown = Icon ?? Tag;
+  return <Shown className="h-5 w-5 text-logo" />;
 }

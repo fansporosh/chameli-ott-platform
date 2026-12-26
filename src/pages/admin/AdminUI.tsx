@@ -1,6 +1,7 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
 import { CheckCircle, ChevronLeft, ChevronRight, Search, type LucideIcon } from 'lucide-react';
 import { bnNumber } from '../../lib/adminUsers';
+import { CATEGORY_ICONS } from '../../lib/categoryIcons';
 import AdminModal, { BTN, BTN_DANGER, BTN_MAIN, BTN_PLAIN, INPUT, LABEL } from './AdminModal';
 
 /** Title of an admin page, with its main button on the right. */
@@ -138,5 +139,21 @@ export function ConfirmDialog({ title, text, action, onConfirm, onCancel }: Conf
     </>}>
       <p className="text-surface-200">{text}</p>
     </AdminModal>
+  );
+}
+
+export function IconPicker({ value, onChange }: { value?: string | null; onChange: (icon: string) => void }) {
+  return (
+    <fieldset>
+      <legend className={LABEL}>আইকন</legend>
+      <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
+        {Object.entries(CATEGORY_ICONS).map(([key, Icon]) => (
+          <button key={key} type="button" aria-label={key} aria-pressed={value === key} onClick={() => onChange(key)}
+            className={`h-10 rounded-lg flex items-center justify-center border ${value === key ? 'border-surface-50 bg-surface-800 text-logo' : 'border-transparent bg-surface-800 text-surface-300 hover:text-surface-50'}`}>
+            <Icon className="w-4 h-4" />
+          </button>
+        ))}
+      </div>
+    </fieldset>
   );
 }
