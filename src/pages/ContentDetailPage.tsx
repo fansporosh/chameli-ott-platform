@@ -171,7 +171,6 @@ export default function ContentDetailPage() {
       setSelectedEpisode(null);
     }
     setShowPlayer(true);
-    if (user && content) recordWatch(user.id, content.id, episode?.id);
   };
 
   if (loading) {
@@ -240,6 +239,7 @@ export default function ContentDetailPage() {
                 src={videoSrc}
                 poster={selectedEpisode?.thumbnail_url || content.poster_url || content.thumbnail_url || undefined}
                 title={videoTitle}
+                onStart={() => { if (user) recordWatch(user.id, content.id, selectedEpisode?.id); }}
                 autoPlay
               />
             </div>

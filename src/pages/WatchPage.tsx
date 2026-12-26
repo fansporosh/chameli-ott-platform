@@ -16,12 +16,12 @@ export default function WatchPage() {
   const [content, setContent] = useState<Content | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const isBangla = language === 'bn';
+  const [startedId, setStartedId] = useState<string | null>(null);
   const userId = user?.id;
 
-  useEffect(() => {
-    let cancelled = false;
+  const isBangla = language === 'bn';
 
+  useEffect(() => {
     const fetchContent = async () => {
       if (!slug) return;
 
@@ -31,19 +31,19 @@ export default function WatchPage() {
         .eq('slug', slug)
         .single();
 
-      if (cancelled) return;
       if (data) {
         setContent(data as Content);
-
-        // Record watch history
-        if (userId) recordWatch(userId, data.id);
       }
       setLoading(false);
     };
 
     fetchContent();
-    return () => { cancelled = true; };
-  }, [slug, userId]);
+  }, [slug]);
+
+  // Playback can start before the session has loaded, so wait for both
+  useEffect(() => {
+    if (startedId && userId) recordWatch(userId, startedId);
+  }, [startedId, userId]);
 
   if (loading) {
     return (
@@ -73,9 +73,11 @@ export default function WatchPage() {
       {/* Video Player Section */}
       <div className="relative">
         <VideoPlayer
+          key={content.id}
           src={content.video_url || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'}
           poster={content.poster_url || content.thumbnail_url || undefined}
           title={content.title}
+          onStart={() => setStartedId(content.id)}
           autoPlay
         />
       </div>
