@@ -19,10 +19,13 @@ export default function AdminLogin() {
     e.preventDefault();
     setError('');
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 600));
-    const ok = login(email, password);
-    if (!ok) {
+    const result = await login(email, password);
+    if (result === 'invalid') {
       setError('ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।');
+    } else if (result === 'not_admin') {
+      setError('এই অ্যাকাউন্টের অ্যাডমিন অনুমতি নেই।');
+    } else if (result === 'error') {
+      setError('লগইন করা যায়নি। আবার চেষ্টা করুন।');
     }
     setLoading(false);
   };
