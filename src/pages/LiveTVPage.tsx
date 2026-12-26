@@ -3,6 +3,7 @@ import { ChevronLeft, Crown, Radio, Tv } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
 import VideoPlayer from '../components/VideoPlayer';
+import ChannelLogo from '../components/ChannelLogo';
 import EmptyState from '../components/EmptyState';
 import { PageHeader } from '../components/ListingPage';
 import { formatNumber } from '../lib/content';
@@ -114,7 +115,7 @@ export default function LiveTVPage() {
                     onClick={() => setSelectedChannel(channel)}
                     className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors ${active ? 'bg-surface-800' : 'hover:bg-surface-900'}`}
                   >
-                    <ChannelLogo channel={channel} className="h-12 w-12 p-2.5" />
+                    <ChannelLogo channel={channel} className="h-12 w-12" />
                     <span className="min-w-0">
                       <span className="block truncate text-base font-medium text-surface-50">{channelName(channel)}</span>
                       {active && <span className="block text-sm text-brand-400">{isBangla ? 'এখন চলছে' : 'Now playing'}</span>}
@@ -168,7 +169,7 @@ export default function LiveTVPage() {
           {filteredChannels.map((channel) => (
             <button key={channel.id} type="button" onClick={() => setSelectedChannel(channel)} className="group min-w-0 text-center">
               <span className="relative block">
-                <ChannelLogo channel={channel} className="aspect-square w-full p-[20%] ring-1 ring-surface-800 transition-shadow group-hover:ring-2 group-hover:ring-brand-500" />
+                <ChannelLogo channel={channel} className="aspect-square w-full ring-1 ring-surface-800 transition-shadow group-hover:ring-2 group-hover:ring-brand-500" />
                 {channel.is_premium && (
                   <span className="absolute right-0 top-0 flex h-7 w-7 items-center justify-center rounded-full bg-surface-950 text-amber-300" title={isBangla ? 'প্রিমিয়াম' : 'Premium'}>
                     <Crown className="h-4 w-4" />
@@ -181,16 +182,5 @@ export default function LiveTVPage() {
         </div>
       )}
     </div>
-  );
-}
-
-function ChannelLogo({ channel, className }: { channel: TVChannel; className: string }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <span className={`flex flex-shrink-0 items-center justify-center rounded-full bg-surface-900 ${className}`}>
-      {channel.logo_url && !failed
-        ? <img src={channel.logo_url} alt="" loading="lazy" className="h-full w-full object-contain" onError={() => setFailed(true)} />
-        : <Radio className="h-full max-h-8 w-full max-w-8 text-surface-500" />}
-    </span>
   );
 }

@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
 import type { Content } from '../types/database';
 import JasmineMark from '../components/JasmineMark';
+import ChannelLogo from '../components/ChannelLogo';
 import HeroSection from '../components/HeroSection';
 import ContentRow, { SectionHeader, ROW_SCROLLER } from '../components/ContentRow';
 import { CATEGORY_ITEMS } from '../lib/navigation';
@@ -194,11 +195,7 @@ function LiveTVPreview({ isBangla }: { isBangla: boolean }) {
       <div className={ROW_SCROLLER}>
         {channels.map((ch) => (
           <Link key={ch.id} to="/live-tv" className="group w-28 flex-shrink-0 sm:w-36">
-            <span className="flex aspect-square items-center justify-center rounded-full bg-surface-900 p-6 ring-1 ring-surface-800 transition-shadow group-hover:ring-2 group-hover:ring-brand-500 sm:p-8">
-              {ch.logo_url
-                ? <img src={ch.logo_url} alt="" loading="lazy" className="h-full w-full object-contain" />
-                : <Radio className="h-8 w-8 text-surface-500" />}
-            </span>
+            <ChannelLogo channel={ch} className="aspect-square w-full ring-1 ring-surface-800 transition-shadow group-hover:ring-2 group-hover:ring-brand-500" />
             <span className="mt-2.5 block truncate text-center text-sm font-medium text-surface-200 group-hover:text-surface-50">
               {isBangla ? ch.name_bn || ch.name : ch.name}
             </span>
