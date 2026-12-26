@@ -5,6 +5,8 @@ interface VideoPlayerProps {
   src?: string;
   poster?: string;
   title: string;
+  /** Called once, when playback first starts. Drive embeds report no playback, so there it is called when the embed loads. */
+  onStart?: () => void;
   onComplete?: () => void;
   onProgress?: (progress: number, currentTime: number) => void;
   autoPlay?: boolean;
@@ -25,11 +27,14 @@ export default function VideoPlayer({
   src = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
   poster,
   title,
+  onStart,
   onComplete,
   onProgress,
   autoPlay = false,
   showControls: initialShowControls = true,
 }: VideoPlayerProps) {
+  const startedRef = useRef(false);
+
   if (src && isGoogleDriveUrl(src)) {
     const embedUrl = toGoogleDriveEmbed(src);
     return (
@@ -41,6 +46,7 @@ export default function VideoPlayer({
           allowFullScreen
           frameBorder="0"
           title={title}
+          onLoad={onStart}
         />
       </div>
     );
@@ -131,6 +137,12 @@ export default function VideoPlayer({
     if (!videoRef.current) return;
     setDuration(videoRef.current.duration);
     setLoading(false);
+  };
+
+  const handlePlaying = () => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    onStart?.();
   };
 
   const handleWaiting = () => setLoading(true);
@@ -233,6 +245,7 @@ export default function VideoPlayer({
         className="w-full h-full object-contain"
         onTimeUpdate={handleTimeUpdate}
         onLoadedMetadata={handleLoadedMetadata}
+        onPlaying={handlePlaying}
         onEnded={handleEnded}
         onWaiting={handleWaiting}
         onCanPlay={handleCanPlay}

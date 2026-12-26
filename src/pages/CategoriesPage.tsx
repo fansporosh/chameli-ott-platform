@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Star, Tv, Film, Theater, Music, BookOpen, Video, Award, Languages, Sparkles, Trophy, Radio, Clapperboard } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
+import { CATEGORY_FIELDS, isInCategory } from '../lib/categories';
 import type { ContentCategory } from '../types/database';
 
 import type { LucideIcon } from 'lucide-react';
@@ -55,14 +56,13 @@ export default function CategoriesPage() {
       if (categoriesData) setCategories(categoriesData as ContentCategory[]);
 
       // Fetch content counts for each category
-      const { data: mappingData } = await supabase
-        .from('content_category_mapping')
-        .select('category_id');
+      const { data: contentData } = await supabase.from('content').select(CATEGORY_FIELDS);
 
-      if (mappingData) {
+      if (contentData && categoriesData) {
+        const items = contentData as unknown as Parameters<typeof isInCategory>[0][];
         const counts: Record<string, number> = {};
-        mappingData.forEach((item: { category_id: string }) => {
-          counts[item.category_id] = (counts[item.category_id] || 0) + 1;
+        (categoriesData as ContentCategory[]).forEach((category) => {
+          counts[category.id] = items.filter((item) => isInCategory(item, category)).length;
         });
         setContentCounts(counts);
       }

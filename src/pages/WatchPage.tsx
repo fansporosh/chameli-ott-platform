@@ -4,6 +4,7 @@ import { ArrowLeft, Star, Clock, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
+import { recordWatch } from '../lib/watchHistory';
 import type { Content } from '../types/database';
 import VideoPlayer from '../components/VideoPlayer';
 
@@ -14,6 +15,9 @@ export default function WatchPage() {
   const { language } = useLanguage();
   const [content, setContent] = useState<Content | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const [startedId, setStartedId] = useState<string | null>(null);
+  const userId = user?.id;
 
   const isBangla = language === 'bn';
 
@@ -29,29 +33,17 @@ export default function WatchPage() {
 
       if (data) {
         setContent(data as Content);
-
-        // Record watch history
-        if (user) {
-          // Delete existing entry first
-          await supabase
-            .from('watch_history')
-            .delete()
-            .eq('user_id', user.id)
-            .eq('content_id', data.id)
-            .is('episode_id', null);
-
-          await supabase.from('watch_history').insert({
-            user_id: user.id,
-            content_id: data.id,
-            last_watched: new Date().toISOString(),
-          });
-        }
       }
       setLoading(false);
     };
 
     fetchContent();
-  }, [slug, user]);
+  }, [slug]);
+
+  // Playback can start before the session has loaded, so wait for both
+  useEffect(() => {
+    if (startedId && userId) recordWatch(userId, startedId);
+  }, [startedId, userId]);
 
   if (loading) {
     return (
@@ -81,9 +73,11 @@ export default function WatchPage() {
       {/* Video Player Section */}
       <div className="relative">
         <VideoPlayer
+          key={content.id}
           src={content.video_url || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'}
           poster={content.poster_url || content.thumbnail_url || undefined}
           title={content.title}
+          onStart={() => setStartedId(content.id)}
           autoPlay
         />
       </div>
