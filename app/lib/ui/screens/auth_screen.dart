@@ -73,6 +73,7 @@ class _AuthScreenState extends State<AuthScreen> {
       setState(() {
         _isError = true;
         _message = switch (e) {
+          AuthException(code: 'user_banned') => suspendedText(app),
           AuthException(code: 'invalid_credentials') => app.t(
             'ইমেইল বা পাসওয়ার্ড ভুল।',
             'Wrong email or password.',
@@ -206,16 +207,17 @@ class _AuthScreenState extends State<AuthScreen> {
                       onTap: _submit,
                     ),
                     const SizedBox(height: 12),
-                    Btn(
-                      label: _signUp
-                          ? app.t('ইতিমধ্যে অ্যাকাউন্ট আছে? সাইন ইন', 'Have an account? Sign in')
-                          : app.t('অ্যাকাউন্ট নেই? তৈরি করুন', 'New here? Create an account'),
-                      expand: true,
-                      onTap: () => setState(() {
-                        _signUp = !_signUp;
-                        _message = null;
-                      }),
-                    ),
+                    if (app.settings.allowSignUp || _signUp)
+                      Btn(
+                        label: _signUp
+                            ? app.t('ইতিমধ্যে অ্যাকাউন্ট আছে? সাইন ইন', 'Have an account? Sign in')
+                            : app.t('অ্যাকাউন্ট নেই? তৈরি করুন', 'New here? Create an account'),
+                        expand: true,
+                        onTap: () => setState(() {
+                          _signUp = !_signUp;
+                          _message = null;
+                        }),
+                      ),
                   ],
                 ),
               ),

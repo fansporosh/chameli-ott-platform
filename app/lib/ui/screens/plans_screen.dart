@@ -6,7 +6,8 @@ import '../../data/models.dart';
 import '../common.dart';
 import '../theme.dart';
 
-/// Shows the plans and prices. Nothing can be bought in the app yet.
+/// Shows the plans and prices. Nothing is sold in the app: Google Play and the
+/// App Store ask for their own billing for that, and allow no link to another.
 class PlansScreen extends StatelessWidget {
   const PlansScreen({super.key});
 
@@ -31,8 +32,8 @@ class PlansScreen extends StatelessWidget {
                 ),
                 child: Text(
                   app.t(
-                    'অনলাইন পেমেন্ট এখনো চালু হয়নি। চালু হলে এখান থেকেই প্ল্যান নেওয়া যাবে।',
-                    'Online payment is not open yet. You will be able to subscribe here once it is.',
+                    'অ্যাপ থেকে প্যাকেজ কেনা যায় না। আপনার অ্যাকাউন্টে প্যাকেজ থাকলে সাইন ইন করলেই অ্যাপে চালু হবে।',
+                    'Plans cannot be bought in the app. If your account has one, it works here as soon as you sign in.',
                   ),
                   style: const TextStyle(color: C.gold),
                 ),
@@ -64,7 +65,7 @@ class _PlanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = context.app;
-    String price(double v) => '৳${app.n(v.toStringAsFixed(v == v.roundToDouble() ? 0 : 2))}';
+    final price = app.price;
     final current = app.isSubscribed && app.profile?.plan == plan.slug;
     // Focusable on TV so the remote can scroll through the cards.
     return Pressable(

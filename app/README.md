@@ -24,11 +24,18 @@ flutter build ipa --dart-define-from-file=env.json        # iOS, needs a Mac
 
 To try the app against a server on your own network, use that computer's address, such as `http://192.168.0.5:54321` and `http://192.168.0.5:5173`. Only such a build allows plain http and has a "Server address" page under Account, for when the computer's address changes. An address entered there is used for both Supabase and the site.
 
-Before a store release:
+### Play Store release
 
-- Release builds are signed with the debug key. Add a signing config in `android/app/build.gradle.kts`.
-- `applicationId` is `com.chameli.chameli`. It cannot change after the first release.
-- Both stores ask for a way to delete an account from inside the app, which does not exist yet.
+1. Put the signing key in place: the `.jks` file and `key.properties` go in `android/`. Neither may be committed. `key.properties` holds `storeFile` (path from `android/`), `storePassword`, `keyAlias` and `keyPassword`.
+2. Put the online `https://` addresses in `env.json`.
+3. Raise the number after `+` in `version` in `pubspec.yaml`. Every upload needs a higher one.
+4. Run `flutter build appbundle --dart-define-from-file=env.json` and upload `build/app/outputs/bundle/release/app-release.aab`.
+
+The build stops if the key is missing or the address is not https. Without the key, `flutter build apk` signs with the debug key, for testing.
+
+- `applicationId` is `tv.chameli.app`. It cannot change after the first release.
+- Deleting an account from the app needs migration 017.
+- Nothing is sold in the app, because the stores ask for their own billing for that. Plans bought on the website work after signing in.
 
 ## Remote control
 

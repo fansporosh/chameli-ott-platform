@@ -276,6 +276,31 @@ class Profile {
       status == 'active' && plan != 'basic' && end != null && end!.isAfter(now ?? DateTime.now());
 }
 
+/// Set by admins in the website's admin panel.
+class SiteSettings {
+  const SiteSettings({
+    this.supportEmail,
+    this.supportPhone,
+    this.maintenance = false,
+    this.allowSignUp = true,
+  });
+  SiteSettings.fromJson(Json j)
+    : this(
+        supportEmail: _text(j['support_email']),
+        supportPhone: _text(j['support_phone']),
+        maintenance: j['maintenance_mode'] == true,
+        allowSignUp: j['allow_signup'] != false,
+      );
+  final String? supportEmail, supportPhone;
+  final bool maintenance, allowSignUp;
+
+  /// Phone and email on one line each.
+  String get contact => [?supportPhone, ?supportEmail].join('\n');
+}
+
+/// The server's answer when a device reports itself.
+enum DeviceAnswer { ok, suspended, deviceLimit }
+
 class HistoryItem {
   const HistoryItem({
     required this.content,

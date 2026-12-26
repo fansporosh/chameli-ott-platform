@@ -59,21 +59,87 @@ Future<bool> detectTv() async {
   }
 }
 
-class ChameliApp extends StatelessWidget {
+class ChameliApp extends StatefulWidget {
   const ChameliApp({super.key, required this.state});
   final AppState state;
 
   @override
+  State<ChameliApp> createState() => _ChameliAppState();
+}
+
+class _ChameliAppState extends State<ChameliApp> {
+  final _navigator = GlobalKey<NavigatorState>();
+  late final AppLifecycleListener _lifecycle;
+  bool _suspended = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.state.addListener(_onState);
+    // Someone coming back should see maintenance or a suspension at once.
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        widget.state.refreshSettings();
+        widget.state.reportDevice();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    widget.state.removeListener(_onState);
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _onState() {
+    final suspended = widget.state.suspended;
+    if (suspended == _suspended) return;
+    _suspended = suspended;
+    final context = _navigator.currentContext;
+    if (suspended && context != null) showNotice(context, suspendedText);
+  }
+
+  @override
   Widget build(BuildContext context) => AppScope(
-    state: state,
+    state: widget.state,
     child: MaterialApp(
+      navigatorKey: _navigator,
       title: 'Chameli',
       debugShowCheckedModeBanner: false,
       theme: chameliTheme(),
-      shortcuts: state.isTv ? {...WidgetsApp.defaultShortcuts, ...tvShortcuts} : null,
-      home: state.isTv ? const TvShell() : const MobileShell(),
+      shortcuts: widget.state.isTv ? {...WidgetsApp.defaultShortcuts, ...tvShortcuts} : null,
+      builder: (context, page) => context.app.closed ? const MaintenancePage() : page!,
+      home: widget.state.isTv ? const TvShell() : const MobileShell(),
     ),
   );
+}
+
+/// Replaces the whole app while an admin has maintenance mode on.
+class MaintenancePage extends StatelessWidget {
+  const MaintenancePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    return Scaffold(
+      body: Message(
+        icon: Icons.build_outlined,
+        title: app.t('একটু পরেই ফিরছি', 'We will be right back'),
+        body: [
+          app.t('অ্যাপে রক্ষণাবেক্ষণের কাজ চলছে।', 'The app is down for maintenance.'),
+          app.settings.contact,
+        ].where((s) => s.isNotEmpty).join('\n'),
+        action: Btn(
+          label: app.t('আবার চেষ্টা করুন', 'Try again'),
+          icon: Icons.refresh,
+          style: BtnStyle.primary,
+          autofocus: true,
+          onTap: app.refreshSettings,
+        ),
+      ),
+    );
+  }
 }
 
 /// Shown when the app was built without its server settings.

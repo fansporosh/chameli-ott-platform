@@ -8,6 +8,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app_state.dart';
 import '../config.dart';
+import '../data/models.dart';
 import '../ui/common.dart';
 import '../ui/theme.dart';
 
@@ -56,15 +57,18 @@ class _VideoStageState extends State<VideoStage> with WidgetsBindingObserver {
 
   VideoPlayerController? _video;
   Object? _error;
-  bool _controls = true, _cover = false, _ended = false;
+  DeviceAnswer _answer = DeviceAnswer.ok;
+  bool _controls = true, _cover = false, _ended = false, _watching = false;
   double? _dragging;
-  Timer? _hide, _save;
+  Timer? _hide, _save, _presence;
+  late final AppState _app = AppScope.read(context);
   final _focus = FocusNode();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _app;
     _open();
   }
 
@@ -97,8 +101,31 @@ class _VideoStageState extends State<VideoStage> with WidgetsBindingObserver {
     }
   }
 
+  /// Reports every minute while playing, and once more on stopping, which frees
+  /// the place for another device straight away.
+  void _setWatching(bool playing) {
+    if (playing == _watching) return;
+    _watching = playing;
+    _presence?.cancel();
+    if (playing) {
+      _presence = Timer.periodic(const Duration(minutes: 1), (_) => _reportWatching());
+      _reportWatching();
+    } else {
+      _app.reportDevice(watching: false);
+    }
+  }
+
+  Future<void> _reportWatching() async {
+    final answer = await _app.reportDevice(watching: true);
+    if (answer == DeviceAnswer.ok || !mounted) return;
+    _report();
+    _close();
+    setState(() => _answer = answer);
+  }
+
   void _onTick() {
     final v = _video!.value;
+    _setWatching(v.isPlaying);
     if (v.hasError && _error == null) {
       debugPrint('Playback failed: ${v.errorDescription}');
       setState(() => _error = v.errorDescription ?? 'error');
@@ -121,12 +148,16 @@ class _VideoStageState extends State<VideoStage> with WidgetsBindingObserver {
 
   void _retry() {
     _close();
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _answer = DeviceAnswer.ok;
+    });
     _open();
   }
 
   void _close() {
     _save?.cancel();
+    _setWatching(false);
     _video?.removeListener(_onTick);
     _video?.dispose();
     _video = null;
@@ -186,7 +217,7 @@ class _VideoStageState extends State<VideoStage> with WidgetsBindingObserver {
     final key = event.logicalKey;
     // After a failure only changing channel or episode still makes sense; the
     // rest goes to the retry button.
-    if (_error != null &&
+    if ((_error != null || _answer != DeviceAnswer.ok) &&
         !(key == LogicalKeyboardKey.arrowUp && widget.onUp != null) &&
         !(key == LogicalKeyboardKey.arrowDown && widget.onDown != null)) {
       return KeyEventResult.ignored;
@@ -249,7 +280,30 @@ class _VideoStageState extends State<VideoStage> with WidgetsBindingObserver {
                     ),
                 ],
               ),
-            if (_error != null)
+            if (_answer != DeviceAnswer.ok)
+              Message(
+                icon: Icons.devices_outlined,
+                title: _answer == DeviceAnswer.suspended
+                    ? app.t('অ্যাকাউন্ট স্থগিত', 'Account suspended')
+                    : app.t('অন্য ডিভাইসে দেখা হচ্ছে', 'Your account is playing on other devices'),
+                body: _answer == DeviceAnswer.suspended
+                    ? suspendedText(app)
+                    : app.t(
+                        'একসাথে যত ডিভাইসে দেখা যায়, তত ডিভাইসে এখন চলছে। একটিতে বন্ধ করে আবার চেষ্টা করুন।',
+                        'It is already playing on as many devices as allowed. Stop one of them, then try again.',
+                      ),
+                action: Btn(
+                  label: _answer == DeviceAnswer.suspended
+                      ? app.t('ফিরে যান', 'Go back')
+                      : app.t('আবার চেষ্টা করুন', 'Try again'),
+                  style: BtnStyle.primary,
+                  autofocus: true,
+                  onTap: _answer == DeviceAnswer.suspended
+                      ? () => Navigator.of(context).maybePop()
+                      : _retry,
+                ),
+              )
+            else if (_error != null)
               Message(
                 icon: Icons.error_outline,
                 title: app.t('ভিডিওটি চালানো যায়নি', 'The video could not be played'),

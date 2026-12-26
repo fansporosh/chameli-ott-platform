@@ -57,6 +57,15 @@ const _jobs = {
 extension Labels on AppState {
   String genreName(Genre g) => t(_bn[g.slug] ?? g.name, g.name);
   String planText(String text) => t(_bn[text] ?? text, text);
+
+  /// The name of a plan from its address, such as "premium-plus".
+  String planName(String? slug) => planText(
+    [
+      for (final w in (slug ?? 'premium').split('-'))
+        if (w.isNotEmpty) w[0].toUpperCase() + w.substring(1),
+    ].join(' '),
+  );
+
   String typeName(String type) {
     final label = _types[type];
     return label == null ? type : t(label.$1, label.$2);

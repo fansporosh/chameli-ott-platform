@@ -78,6 +78,14 @@ void main() {
     expect(people[2].person.id, isNull);
   });
 
+  test('device ids are UUIDs', () {
+    final pattern = RegExp(
+      r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+    );
+    expect(newUuid(), matches(pattern));
+    expect(newUuid(), isNot(newUuid()));
+  });
+
   test('search text is quoted for the filter', () {
     expect(searchPattern(' a,b(c) '), '"%a,b(c)%"');
     expect(searchPattern('50%'), r'"%50\\%%"');

@@ -10,6 +10,7 @@ import '../../data/sections.dart';
 import '../cards.dart';
 import '../common.dart';
 import '../theme.dart';
+import 'artist_screen.dart';
 
 /// Titles of one section, with a genre filter.
 class SectionView extends StatefulWidget {
@@ -325,6 +326,7 @@ class _SearchViewState extends State<SearchView> {
   Timer? _wait;
   String _query = '';
   List<Content>? _results;
+  List<Person> _people = const [];
   Object? _error;
 
   void _onChanged(String text) {
@@ -340,9 +342,10 @@ class _SearchViewState extends State<SearchView> {
     }
     final repo = AppScope.read(context).repo;
     List<Content>? found;
+    var people = const <Person>[];
     Object? error;
     try {
-      found = await repo.search(query);
+      (found, people) = await (repo.search(query), repo.searchPeople(query)).wait;
     } catch (e) {
       error = e;
     }
@@ -350,6 +353,7 @@ class _SearchViewState extends State<SearchView> {
     if (!mounted || _query != query) return;
     setState(() {
       _results = found;
+      _people = people;
       _error = error;
     });
   }
@@ -374,7 +378,7 @@ class _SearchViewState extends State<SearchView> {
               onChanged: _onChanged,
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: app.t('সিনেমা, নাটক বা সিরিজ খুঁজুন', 'Search films, dramas or series'),
+                hintText: app.t('সিনেমা, নাটক বা শিল্পী খুঁজুন', 'Search films, dramas or artists'),
               ),
             ),
           ),
@@ -389,10 +393,22 @@ class _SearchViewState extends State<SearchView> {
                 )
               : ContentGrid(
                   items: _results!,
-                  empty: Message(
-                    icon: Icons.search_off,
-                    title: app.t('“$_query” পাওয়া যায়নি', 'Nothing found for “$_query”'),
-                  ),
+                  header: _people.isEmpty
+                      ? null
+                      : CardRow(
+                          title: app.t('শিল্পী', 'Artists'),
+                          count: _people.length,
+                          itemWidth: 108,
+                          itemHeight: 135 + cardTextHeight(context),
+                          itemBuilder: (i, node, align) =>
+                              PersonCard((person: _people[i], credits: const []), focusNode: node),
+                        ),
+                  empty: _people.isNotEmpty
+                      ? const SizedBox.shrink()
+                      : Message(
+                          icon: Icons.search_off,
+                          title: app.t('“$_query” পাওয়া যায়নি', 'Nothing found for “$_query”'),
+                        ),
                 ),
         ),
       ],

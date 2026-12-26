@@ -541,6 +541,33 @@ class Message extends StatelessWidget {
   );
 }
 
+/// Shown when an admin has suspended the account.
+String suspendedText(AppState app) => [
+  app.t(
+    'আপনার অ্যাকাউন্ট সাময়িকভাবে স্থগিত করা হয়েছে। সাহায্যের জন্য সাপোর্টে যোগাযোগ করুন।',
+    'Your account has been suspended. Please contact support for help.',
+  ),
+  app.settings.contact,
+].where((s) => s.isNotEmpty).join('\n');
+
+/// A message with one button, for touch and for a remote.
+Future<void> showNotice(BuildContext context, String Function(AppState app) text) =>
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: C.raised,
+        content: Text(text(context.app), style: const TextStyle(fontSize: 16, height: 1.5)),
+        actions: [
+          Btn(
+            label: context.app.t('ঠিক আছে', 'OK'),
+            style: BtnStyle.primary,
+            autofocus: true,
+            onTap: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
+
 void toast(BuildContext context, String text) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
   ..showSnackBar(SnackBar(content: Text(text)));

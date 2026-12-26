@@ -24,6 +24,18 @@ abstract class Repository {
   Future<Profile?> profile();
   Future<void> updateProfile(String name, String phone);
 
+  /// Null when the server has no wallets.
+  Future<double?> walletBalance();
+  Future<bool> isAdmin();
+
+  /// Checks [password] first, then removes the account and everything in it.
+  Future<void> deleteAccount(String password);
+
+  /// Tells the server this device is in use. [watching] is true while a video
+  /// plays, false when it stops and null when the app is only open.
+  Future<DeviceAnswer> reportDevice(String id, String label, {bool? watching});
+  Future<SiteSettings> settings();
+
   Future<List<Content>> featured();
   Future<List<Content>> trending();
   Future<List<Content>> recent();
@@ -31,6 +43,7 @@ abstract class Repository {
   Future<List<Content>> section(Section section, {String? genreId, int limit = 50});
   Future<List<Content>> category(Category category, {ListSort sort = ListSort.newest});
   Future<List<Content>> search(String query);
+  Future<List<Person>> searchPeople(String query);
   Future<List<Genre>> genres();
   Future<List<Category>> categories();
   Future<LiveTv> liveTv();
@@ -119,6 +132,52 @@ class SupabaseRepository implements Repository {
       .update({'full_name': name, 'phone': phone.isEmpty ? null : phone})
       .eq('user_id', _uid);
 
+  @override
+  Future<double?> walletBalance() async {
+    try {
+      final row = await _db.from('wallets').select('balance').eq('user_id', _uid).maybeSingle();
+      // No row means the wallet never held money.
+      return double.parse('${row?['balance'] ?? 0}');
+    } on PostgrestException catch (e) {
+      if (_missing(e)) return null;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<bool> isAdmin() async {
+    if (_db.auth.currentUser == null) return false;
+    return await _db.rpc<Object?>('is_admin') == true;
+  }
+
+  @override
+  Future<void> deleteAccount(String password) async {
+    await signIn(user!.email, password);
+    await _db.rpc<void>('delete_own_account');
+    // The server no longer knows this session, so only forget it here.
+    await _db.auth.signOut(scope: SignOutScope.local);
+  }
+
+  @override
+  Future<DeviceAnswer> reportDevice(String id, String label, {bool? watching}) async {
+    final answer = await _db.rpc<Object?>(
+      'touch_device',
+      params: {'p_device_id': id, 'p_label': label, 'p_watching': watching},
+    );
+    return switch (answer) {
+      // Before migration 016 the answer was false for a suspended account.
+      'suspended' || false => DeviceAnswer.suspended,
+      'device_limit' => DeviceAnswer.deviceLimit,
+      _ => DeviceAnswer.ok,
+    };
+  }
+
+  @override
+  Future<SiteSettings> settings() async {
+    final row = await _db.from('site_settings').select().maybeSingle();
+    return row == null ? const SiteSettings() : SiteSettings.fromJson(row);
+  }
+
   // Catalogue ----------------------------------------------------------------
 
   @override
@@ -193,6 +252,24 @@ class SupabaseRepository implements Repository {
       // Undefined column: the server does not have the English texts yet.
       if (e.code != '42703') rethrow;
       return _contents(await find(columns));
+    }
+  }
+
+  @override
+  Future<List<Person>> searchPeople(String query) async {
+    final p = searchPattern(query);
+    try {
+      final data = await _db
+          .from('cast_members')
+          .select('*, content_cast!inner(content_id)')
+          .or('name.ilike.$p,name_en.ilike.$p')
+          .order('name', ascending: true)
+          .limit(12);
+      return [for (final r in data) Person.fromJson(r)];
+    } on PostgrestException catch (e) {
+      // Undefined column: the server has no artist pages yet.
+      if (e.code == '42703') return const [];
+      rethrow;
     }
   }
 
@@ -371,8 +448,7 @@ class SupabaseRepository implements Repository {
       final row = data.where((r) => r['episode_id'] != null).firstOrNull ?? data.firstOrNull;
       if (row != null) return PlayReady(row['video_url']);
     } on PostgrestException catch (e) {
-      const tableMissing = {'PGRST205', '42P01'};
-      if (!tableMissing.contains(e.code)) rethrow;
+      if (!_missing(e)) rethrow;
     }
 
     final subscribed = (await profile())?.isSubscribed() ?? false;
@@ -384,6 +460,9 @@ class SupabaseRepository implements Repository {
   Future<void> countView(String contentId) =>
       _db.rpc<void>('increment_view_count', params: {'content_id': contentId});
 }
+
+/// Whether the table is not on this server yet.
+bool _missing(PostgrestException e) => const {'PGRST205', '42P01'}.contains(e.code);
 
 /// Quotes user text for a PostgREST `or` filter, so commas, brackets and
 /// wildcards are searched for literally.

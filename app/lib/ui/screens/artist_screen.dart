@@ -20,7 +20,7 @@ class PersonCard extends StatelessWidget {
     final name = app.personName(person);
     final role = app.creditText(credited.credits);
     return Pressable(
-      label: '$name, $role',
+      label: [name, if (role.isNotEmpty) role].join(', '),
       focusNode: focusNode,
       onTap: person.id == null ? null : () => push(context, ArtistScreen(person)),
       builder: (_, focused) => ExcludeSemantics(

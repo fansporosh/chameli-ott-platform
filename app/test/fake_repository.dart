@@ -42,6 +42,32 @@ class FakeRepository implements Repository {
   @override
   Future<void> updateProfile(String name, String phone) async {}
 
+  double? money;
+  bool admin = false;
+  SiteSettings site = const SiteSettings();
+  DeviceAnswer answer = DeviceAnswer.ok;
+  final reports = <bool?>[];
+  String? deletedWith;
+
+  @override
+  Future<double?> walletBalance() async => money;
+  @override
+  Future<bool> isAdmin() async => admin;
+  @override
+  Future<void> deleteAccount(String password) async {
+    deletedWith = password;
+    await signOut();
+  }
+
+  @override
+  Future<DeviceAnswer> reportDevice(String id, String label, {bool? watching}) async {
+    reports.add(watching);
+    return answer;
+  }
+
+  @override
+  Future<SiteSettings> settings() async => site;
+
   @override
   Future<List<Content>> featured() async => [free];
   @override
@@ -57,6 +83,8 @@ class FakeRepository implements Repository {
   Future<List<Content>> category(Category category, {ListSort sort = ListSort.newest}) async => [];
   @override
   Future<List<Content>> search(String query) async => [free];
+  @override
+  Future<List<Person>> searchPeople(String query) async => const [Person(id: 'p', name: 'Artist')];
   @override
   Future<List<Genre>> genres() async => [];
   @override

@@ -1,4 +1,5 @@
 import 'package:chameli/app_state.dart';
+import 'package:chameli/data/models.dart';
 import 'package:chameli/main.dart';
 import 'package:chameli/ui/cards.dart';
 import 'package:flutter/services.dart';
@@ -89,6 +90,64 @@ void main() {
     });
   });
 
+  group('account', () {
+    testWidgets('a suspended account is signed out and told why', (tester) async {
+      final repo = FakeRepository()..answer = DeviceAnswer.suspended;
+      final app = await open(tester, tv: false, repo: repo);
+      repo.login();
+      await tester.pumpAndSettle();
+      expect(app.user, isNull);
+      expect(find.textContaining('স্থগিত'), findsOneWidget);
+      await tester.tap(find.text('ঠিক আছে'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('স্থগিত'), findsNothing);
+    });
+
+    testWidgets('maintenance closes the app for everyone but admins', (tester) async {
+      final repo = FakeRepository()
+        ..site = const SiteSettings(maintenance: true, supportPhone: '0123')
+        ..admin = true;
+      await open(tester, tv: false, repo: repo);
+      expect(find.textContaining('0123'), findsOneWidget);
+      repo.login();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('0123'), findsNothing);
+    });
+
+    testWidgets('shows the wallet and deletes the account with a password', (tester) async {
+      final repo = FakeRepository()..money = 250;
+      final app = await open(tester, tv: false, repo: repo);
+      repo.login();
+      await tester.tap(find.text('অ্যাকাউন্ট'));
+      await tester.pumpAndSettle();
+      expect(find.text('৳২৫০'), findsOneWidget);
+      await scrollTo(tester, find.text('অ্যাকাউন্ট মুছে ফেলুন'));
+      await tester.tap(find.text('অ্যাকাউন্ট মুছে ফেলুন'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('৳২৫০ হারাবেন'), findsOneWidget);
+
+      await tester.tap(find.text('চিরতরে মুছে ফেলুন'));
+      await tester.pumpAndSettle();
+      expect(repo.deletedWith, isNull, reason: 'no password was entered');
+      await tester.enterText(find.byType(TextField), 'secret');
+      await tester.tap(find.text('চিরতরে মুছে ফেলুন'));
+      await tester.pumpAndSettle();
+      expect(repo.deletedWith, 'secret');
+      expect(app.user, isNull);
+    });
+
+    testWidgets('sign-up is not offered while it is closed', (tester) async {
+      final repo = FakeRepository()..site = const SiteSettings(allowSignUp: false);
+      await open(tester, tv: false, repo: repo);
+      await tester.tap(find.text('অ্যাকাউন্ট'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('সাইন ইন /'));
+      await tester.pumpAndSettle();
+      expect(find.text('পাসওয়ার্ড'), findsOneWidget);
+      expect(find.textContaining('অ্যাকাউন্ট নেই?'), findsNothing);
+    });
+  });
+
   group('tv', () {
     testWidgets('the first card has focus and right moves along the row', (tester) async {
       await open(tester, tv: true);
@@ -133,6 +192,8 @@ void main() {
       await press(tester, LogicalKeyboardKey.select);
       await tester.enterText(find.byType(TextField), 'free');
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(focusedLabel(), 'Artist', reason: 'artists are listed before titles');
       await press(tester, LogicalKeyboardKey.arrowDown);
       expect(focusedLabel(), 'Free film');
     });

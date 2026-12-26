@@ -1,4 +1,5 @@
 import java.util.Base64
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -12,6 +13,10 @@ val localServer = (findProperty("dart-defines") as String? ?: "").split(",").any
     String(Base64.getDecoder().decode(it)).startsWith("SUPABASE_URL=http://")
 }
 
+// The Play Store key. Both files stay out of the repository; see README.md.
+val keyFile = rootProject.file("key.properties")
+val key = Properties().apply { if (keyFile.exists()) keyFile.inputStream().use { load(it) } }
+
 android {
     namespace = "com.chameli.chameli"
     compileSdk = flutter.compileSdkVersion
@@ -23,10 +28,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.chameli.chameli"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+        // Permanent once the app is on the Play Store.
+        applicationId = "tv.chameli.app"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
@@ -38,11 +41,20 @@ android {
         manifestPlaceholders["cleartext"] = localServer
     }
 
+    signingConfigs {
+        if (keyFile.exists()) {
+            create("release") {
+                storeFile = rootProject.file(key.getProperty("storeFile"))
+                storePassword = key.getProperty("storePassword")
+                keyAlias = key.getProperty("keyAlias")
+                keyPassword = key.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (keyFile.exists()) "release" else "debug")
         }
     }
 }
@@ -55,4 +67,12 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// A bundle is only for the Play Store, so stop one that could not be published.
+tasks.matching { it.name == "bundleRelease" }.configureEach {
+    doFirst {
+        if (!keyFile.exists()) throw GradleException("android/key.properties is missing, see README.md.")
+        if (localServer) throw GradleException("SUPABASE_URL must start with https:// for the Play Store.")
+    }
 }

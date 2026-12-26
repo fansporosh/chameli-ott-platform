@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,6 +20,7 @@ class AppState extends ChangeNotifier {
   }) : _bangla = _prefs?.getBool('bangla') ?? bangla {
     _userSub = repo.userChanges.listen((_) => _loadAccount(), onError: (_) {});
     _loadAccount();
+    refreshSettings();
   }
 
   final Repository repo;
@@ -56,6 +59,8 @@ class AppState extends ChangeNotifier {
   String personName(Person p) => _bangla ? p.name : p.nameEn ?? p.name;
   String? personBio(Person p) => _bangla ? p.bio : p.bioEn ?? p.bio;
 
+  String price(double v) => '৳${n(v.toStringAsFixed(v == v.roundToDouble() ? 0 : 2))}';
+
   String minutes(int total) {
     final (h, m) = (total ~/ 60, total % 60);
     return [
@@ -68,6 +73,17 @@ class AppState extends ChangeNotifier {
   Profile? profile;
   List<Content> watchlist = const [];
   List<HistoryItem> history = const [];
+
+  /// Null until loaded, and on servers without wallets.
+  double? balance;
+
+  /// True after an admin suspended the account while it was signed in here.
+  bool suspended = false;
+  SiteSettings settings = const SiteSettings();
+  bool _isAdmin = false;
+
+  /// Admins keep access during maintenance, as on the website.
+  bool get closed => settings.maintenance && !_isAdmin;
 
   bool get isSubscribed => profile?.isSubscribed() ?? false;
   bool inWatchlist(String id) => watchlist.any((c) => c.id == id);
@@ -91,10 +107,72 @@ class AppState extends ChangeNotifier {
       profile = null;
       watchlist = const [];
       history = const [];
+      balance = null;
+      _isAdmin = false;
     }
+    if (next != null) suspended = false;
     user = next;
     notifyListeners();
-    if (next != null) await refreshAccount();
+    if (next == null) return;
+    await (refreshAccount(), reportDevice(), _loadAdmin()).wait;
+  }
+
+  Future<void> _loadAdmin() async {
+    if (!settings.maintenance || user == null) return;
+    try {
+      _isAdmin = await repo.isAdmin();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Admin check failed: $e');
+    }
+  }
+
+  Future<void> refreshSettings() async {
+    try {
+      settings = await repo.settings();
+      notifyListeners();
+      await _loadAdmin();
+    } catch (e) {
+      // Servers without migration 016 have no settings; the defaults stay.
+      debugPrint('Settings failed to load: $e');
+    }
+  }
+
+  /// The random id of this installation. Clearing the app's data makes it count
+  /// as a new device.
+  late final String _deviceId = () {
+    final stored = _prefs?.getString('device_id');
+    if (stored != null) return stored;
+    final id = newUuid();
+    _prefs?.setString('device_id', id);
+    return id;
+  }();
+
+  String get _deviceLabel =>
+      'Chameli app · ${isTv
+          ? 'Android TV'
+          : kIsWeb
+          ? 'Web'
+          : defaultTargetPlatform == TargetPlatform.iOS
+          ? 'iOS'
+          : 'Android'}';
+
+  /// Reports this device, and signs out if the account has been suspended. A
+  /// failed report never stops a viewer.
+  Future<DeviceAnswer> reportDevice({bool? watching}) async {
+    if (user == null) return DeviceAnswer.ok;
+    try {
+      final answer = await repo.reportDevice(_deviceId, _deviceLabel, watching: watching);
+      if (answer == DeviceAnswer.suspended) {
+        suspended = true;
+        notifyListeners();
+        await repo.signOut();
+      }
+      return answer;
+    } catch (e) {
+      debugPrint('Device was not reported: $e');
+      return DeviceAnswer.ok;
+    }
   }
 
   Future<void> refreshAccount() async {
@@ -108,15 +186,17 @@ class AppState extends ChangeNotifier {
         return null;
       },
     );
-    final (p, w, h) = await (
+    final (p, w, h, b) = await (
       attempt(repo.profile()),
       attempt(repo.watchlist()),
       attempt(repo.history()),
+      attempt(repo.walletBalance()),
     ).wait;
     if (user?.id != id) return;
     profile = p ?? profile;
     watchlist = w ?? watchlist;
     history = h ?? history;
+    balance = b ?? balance;
     notifyListeners();
   }
 
@@ -158,6 +238,22 @@ class AppState extends ChangeNotifier {
     _userSub.cancel();
     super.dispose();
   }
+}
+
+/// A random (version 4) UUID.
+String newUuid() {
+  final random = Random.secure();
+  final b = [for (var i = 0; i < 16; i++) random.nextInt(256)];
+  b[6] = b[6] & 0x0f | 0x40;
+  b[8] = b[8] & 0x3f | 0x80;
+  final hex = [for (final x in b) x.toRadixString(16).padLeft(2, '0')].join();
+  return [
+    hex.substring(0, 8),
+    hex.substring(8, 12),
+    hex.substring(12, 16),
+    hex.substring(16, 20),
+    hex.substring(20),
+  ].join('-');
 }
 
 class AppScope extends InheritedNotifier<AppState> {

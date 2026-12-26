@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthException, PostgrestException;
 
 import '../../app_state.dart';
 import '../../config.dart';
+import '../../data/labels.dart';
 import '../../data/models.dart';
 import '../cards.dart';
 import '../common.dart';
@@ -52,8 +54,8 @@ class AccountView extends StatelessWidget {
                                 )
                               : app.isSubscribed
                               ? app.t(
-                                  'প্রিমিয়াম, মেয়াদ ${app.n('${end!.day}/${end.month}/${end.year}')} পর্যন্ত',
-                                  'Premium until ${end.day}/${end.month}/${end.year}',
+                                  '${app.planName(app.profile!.plan)}, মেয়াদ ${app.n('${end!.day}/${end.month}/${end.year}')} পর্যন্ত',
+                                  '${app.planName(app.profile!.plan)} until ${end.day}/${end.month}/${end.year}',
                                 )
                               : app.t('ফ্রি অ্যাকাউন্ট', 'Free account'),
                           style: const TextStyle(color: C.muted),
@@ -83,6 +85,22 @@ class AccountView extends StatelessWidget {
                   ),
               ],
             ),
+            if (app.balance case final balance? when user != null) ...[
+              const SizedBox(height: 14),
+              Row(
+                spacing: 10,
+                children: [
+                  const Icon(Icons.account_balance_wallet_outlined, color: C.muted),
+                  Expanded(
+                    child: Text(app.t('ওয়ালেট', 'Wallet'), style: const TextStyle(fontSize: 16)),
+                  ),
+                  Text(
+                    app.price(balance),
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 12),
             if (user == null)
               Btn(
@@ -141,6 +159,21 @@ class AccountView extends StatelessWidget {
                   }
                 }
               }),
+            if (user != null)
+              _Item(
+                Icons.delete_outline,
+                app.t('অ্যাকাউন্ট মুছে ফেলুন', 'Delete account'),
+                () => push(context, const DeleteAccountScreen()),
+              ),
+            if (app.settings.contact.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 20),
+                child: Text(
+                  '${app.t('সাহায্য লাগলে', 'Need help?')}\n${app.settings.contact}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: C.muted, height: 1.5),
+                ),
+              ),
           ],
         ),
       ),
@@ -318,6 +351,125 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 style: BtnStyle.primary,
                 expand: true,
                 onTap: _save,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Deletes the account after asking for the password.
+class DeleteAccountScreen extends StatefulWidget {
+  const DeleteAccountScreen({super.key});
+
+  @override
+  State<DeleteAccountScreen> createState() => _DeleteAccountScreenState();
+}
+
+class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
+  final _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    if (_busy) return;
+    final app = AppScope.read(context);
+    if (_password.text.isEmpty) {
+      setState(() => _error = app.t('পাসওয়ার্ড লিখুন।', 'Enter your password.'));
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await app.repo.deleteAccount(_password.text);
+      if (!mounted) return;
+      toast(context, app.t('আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে।', 'Your account has been deleted.'));
+      Navigator.of(context).pop();
+    } catch (e) {
+      debugPrint('Account was not deleted: $e');
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = switch (e) {
+          AuthException(code: 'invalid_credentials') => app.t('পাসওয়ার্ড ভুল।', 'Wrong password.'),
+          PostgrestException(message: 'admin_account') => app.t(
+            'এটি অ্যাডমিন অ্যাকাউন্ট। আগে অন্য অ্যাডমিনকে দিয়ে অ্যাডমিন অধিকার সরান।',
+            'This is an admin account. Ask another admin to remove its admin rights first.',
+          ),
+          _ => app.t('মুছে ফেলা যায়নি, আবার চেষ্টা করুন।', 'Not deleted. Please try again.'),
+        };
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.app;
+    final balance = app.balance ?? 0;
+    return PageFrame(
+      title: app.t('অ্যাকাউন্ট মুছে ফেলুন', 'Delete account'),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(
+                app.t(
+                  'আপনার প্রোফাইল, তালিকা ও দেখার ইতিহাস চিরতরে মুছে যাবে। এটি আর ফেরানো যাবে না।',
+                  'Your profile, list and watch history will be removed for good. This cannot be undone.',
+                ),
+                style: const TextStyle(color: C.soft, fontSize: 16, height: 1.5),
+              ),
+              if (app.isSubscribed || balance > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    [
+                      if (app.isSubscribed)
+                        app.t('চলতি প্যাকেজ বাতিল হবে।', 'Your current plan will end.'),
+                      if (balance > 0)
+                        app.t(
+                          'ওয়ালেটের ${app.price(balance)} হারাবেন।',
+                          'You will lose the ${app.price(balance)} in your wallet.',
+                        ),
+                    ].join(' '),
+                    style: const TextStyle(color: C.gold, fontSize: 16, height: 1.5),
+                  ),
+                ),
+              const SizedBox(height: 16),
+              RemoteField(
+                child: TextField(
+                  controller: _password,
+                  autofocus: app.isTv,
+                  obscureText: true,
+                  autofillHints: const [AutofillHints.password],
+                  decoration: InputDecoration(
+                    labelText: app.t('পাসওয়ার্ড', 'Password'),
+                    errorText: _error,
+                    errorMaxLines: 3,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Btn(
+                label: _busy
+                    ? app.t('একটু অপেক্ষা করুন…', 'Please wait…')
+                    : app.t('চিরতরে মুছে ফেলুন', 'Delete for good'),
+                style: BtnStyle.primary,
+                expand: true,
+                onTap: _delete,
               ),
             ],
           ),

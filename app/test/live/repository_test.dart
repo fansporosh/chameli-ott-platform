@@ -3,6 +3,7 @@
 // It creates a throwaway account, so never point it at the production project.
 import 'dart:math';
 
+import 'package:chameli/app_state.dart';
 import 'package:chameli/config.dart';
 import 'package:chameli/data/models.dart';
 import 'package:chameli/data/repository.dart';
@@ -81,8 +82,21 @@ void main() {
 
       final locked = (await repo.trending()).firstWhere((c) => c.isPremium);
       expect(await repo.source(locked, null), isA<PlayLocked>());
-      await repo.signOut();
+
+      // Migrations 014, 016 and 017
+      expect(await repo.walletBalance(), 0);
+      expect(await repo.isAdmin(), isFalse);
+      expect(await repo.settings(), isNotNull);
+      final device = newUuid();
+      expect(await repo.reportDevice(device, 'Test'), DeviceAnswer.ok);
+      expect(await repo.reportDevice(device, 'Test', watching: true), DeviceAnswer.ok);
+      expect(await repo.reportDevice(device, 'Test', watching: false), DeviceAnswer.ok);
+
+      await expectLater(repo.deleteAccount('wrong password'), throwsA(isA<AuthException>()));
+      expect(repo.user, isNotNull);
+      await repo.deleteAccount('secret-123');
       expect(repo.user, isNull);
+      await expectLater(repo.signIn(email, 'secret-123'), throwsA(isA<AuthException>()));
     });
 
     // An account with an active subscription, made beforehand in the database.

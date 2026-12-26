@@ -9,6 +9,7 @@
         android:label="Chameli"
         android:banner="@drawable/tv_banner"
         android:name="${applicationName}"
+        android:allowBackup="false"
         android:usesCleartextTraffic="${cleartext}"
         android:icon="@mipmap/ic_launcher">
         <activity
