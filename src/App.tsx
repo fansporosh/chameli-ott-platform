@@ -1,0 +1,112 @@
+import { BrowserRouter, Routes, Route, Outlet, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [pathname]);
+  return null;
+}
+import { AuthProvider } from './hooks/useAuth';
+import { LanguageProvider } from './hooks/useLanguage';
+import { AdminProvider } from './hooks/useAdmin';
+import Navbar from './components/Navbar';
+import Footer from './components/Footer';
+import HomePage from './pages/HomePage';
+import ContentDetailPage from './pages/ContentDetailPage';
+import MoviesPage from './pages/MoviesPage';
+import SeriesPage from './pages/SeriesPage';
+import GenresPage from './pages/GenresPage';
+import PlansPage from './pages/PlansPage';
+import ProfilePage from './pages/ProfilePage';
+import WatchlistPage from './pages/WatchlistPage';
+import WatchPage from './pages/WatchPage';
+import LiveTVPage from './pages/LiveTVPage';
+import CategoriesPage from './pages/CategoriesPage';
+import NatokPage from './pages/NatokPage';
+import TelefilmPage from './pages/TelefilmPage';
+import ShortFilmsPage from './pages/ShortFilmsPage';
+import MusicPage from './pages/MusicPage';
+import SportsPage from './pages/SportsPage';
+import ReelsPage from './pages/ReelsPage';
+import ComingSoonPage from './pages/ComingSoonPage';
+import TermsPage from './pages/TermsPage';
+import PrivacyPage from './pages/PrivacyPage';
+import CookiesPage from './pages/CookiesPage';
+import ContentGuidePage from './pages/ContentGuidePage';
+import AdminLogin from './pages/admin/AdminLogin';
+import AdminLayout from './pages/admin/AdminLayout';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import AdminContent from './pages/admin/AdminContent';
+import AdminLiveTV from './pages/admin/AdminLiveTV';
+import AdminGenres from './pages/admin/AdminGenres';
+import AdminUsers from './pages/admin/AdminUsers';
+import AdminSettings from './pages/admin/AdminSettings';
+import AdminLegalPages from './pages/admin/AdminLegalPages';
+
+function Layout() {
+  return (
+    <div className="min-h-screen bg-surface-950">
+      <Navbar />
+      <main>
+        <Outlet />
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <LanguageProvider>
+        <AdminProvider>
+          <BrowserRouter>
+            <ScrollToTop />
+            <Routes>
+              <Route element={<Layout />}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/movie/:slug" element={<ContentDetailPage />} />
+                <Route path="/series/:slug" element={<ContentDetailPage />} />
+                <Route path="/movies" element={<MoviesPage />} />
+                <Route path="/series" element={<SeriesPage />} />
+                <Route path="/live-tv" element={<LiveTVPage />} />
+                <Route path="/reels" element={<ReelsPage />} />
+                <Route path="/natok" element={<NatokPage />} />
+                <Route path="/telefilm" element={<TelefilmPage />} />
+                <Route path="/short-films" element={<ShortFilmsPage />} />
+                <Route path="/music" element={<MusicPage />} />
+                <Route path="/sports" element={<SportsPage />} />
+                <Route path="/coming-soon" element={<ComingSoonPage />} />
+                <Route path="/genres" element={<GenresPage />} />
+                <Route path="/genre/:slug" element={<MoviesPage />} />
+                <Route path="/categories" element={<CategoriesPage />} />
+                <Route path="/category/:slug" element={<MoviesPage />} />
+                <Route path="/plans" element={<PlansPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/watchlist" element={<WatchlistPage />} />
+                <Route path="/watch/:slug" element={<WatchPage />} />
+                <Route path="/watch/:slug/:episodeSlug" element={<WatchPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/cookies" element={<CookiesPage />} />
+                <Route path="/content-guide" element={<ContentGuidePage />} />
+              </Route>
+              <Route path="/admin" element={<AdminLogin />} />
+              <Route path="/admin/*" element={<AdminLayout />}>
+                <Route path="dashboard" element={<AdminDashboard />} />
+                <Route path="content" element={<AdminContent />} />
+                <Route path="live-tv" element={<AdminLiveTV />} />
+                <Route path="genres" element={<AdminGenres />} />
+                <Route path="users" element={<AdminUsers />} />
+                <Route path="legal" element={<AdminLegalPages />} />
+                <Route path="settings" element={<AdminSettings />} />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </AdminProvider>
+      </LanguageProvider>
+    </AuthProvider>
+  );
+}
+
+export default App;
