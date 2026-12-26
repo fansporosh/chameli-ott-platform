@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import {
   Plus, Edit2, Trash2, Search, X, Save, Star, TrendingUp, Zap,
-  ChevronLeft, ChevronRight, ListVideo
+  ChevronLeft, ChevronRight, Drama, ListVideo
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import type { Content, Genre } from '../../types/database';
 import ImageInput from '../../components/ImageInput';
+import CreditsManager from './CreditsManager';
 import EpisodeManager from './EpisodeManager';
 
 const TYPES = [
@@ -51,6 +52,7 @@ export default function AdminContent() {
   const [showModal, setShowModal] = useState(false);
   const [editItem, setEditItem] = useState<Partial<Content>>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [creditsFor, setCreditsFor] = useState<Content | null>(null);
   const [episodesFor, setEpisodesFor] = useState<Content | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
@@ -223,6 +225,11 @@ export default function AdminContent() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1">
+                      <button onClick={() => setCreditsFor(item)} title="শিল্পী ও কলাকুশলী"
+                        className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium text-brand-400 hover:text-white hover:bg-surface-700 transition-colors">
+                        <Drama className="w-4 h-4" />
+                        শিল্পী
+                      </button>
                       {item.content_type === 'series' && (
                         <button onClick={() => setEpisodesFor(item)} title="পর্বসমূহ"
                           className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium text-brand-400 hover:text-white hover:bg-surface-700 transition-colors">
@@ -431,6 +438,7 @@ export default function AdminContent() {
         </div>
       )}
 
+      {creditsFor && <CreditsManager content={creditsFor} onClose={() => setCreditsFor(null)} />}
       {episodesFor && <EpisodeManager series={episodesFor} onClose={() => setEpisodesFor(null)} />}
 
       {/* Delete confirm */}

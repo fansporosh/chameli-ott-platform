@@ -28,6 +28,7 @@ import ShortFilmsPage from './pages/ShortFilmsPage';
 import MusicPage from './pages/MusicPage';
 import SportsPage from './pages/SportsPage';
 import ReelsPage from './pages/ReelsPage';
+import ArtistPage from './pages/ArtistPage';
 import ComingSoonPage from './pages/ComingSoonPage';
 import TermsPage from './pages/TermsPage';
 import PrivacyPage from './pages/PrivacyPage';
@@ -37,6 +38,7 @@ import AdminLogin from './pages/admin/AdminLogin';
 import AdminLayout from './pages/admin/AdminLayout';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminContent from './pages/admin/AdminContent';
+import AdminArtists from './pages/admin/AdminArtists';
 import AdminDemo from './pages/admin/AdminDemo';
 import AdminLiveTV from './pages/admin/AdminLiveTV';
 import AdminGenres from './pages/admin/AdminGenres';
@@ -86,6 +88,7 @@ function App() {
                 <Route path="/genre/:slug" element={<MoviesPage />} />
                 <Route path="/categories" element={<CategoriesPage />} />
                 <Route path="/category/:slug" element={<MoviesPage />} />
+                <Route path="/artist/:slug" element={<ArtistPage />} />
                 <Route path="/plans" element={<PlansPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/watchlist" element={<WatchlistPage />} />
@@ -100,6 +103,7 @@ function App() {
               <Route path="/admin/*" element={<AdminLayout />}>
                 <Route path="dashboard" element={<AdminDashboard />} />
                 <Route path="content" element={<AdminContent />} />
+                <Route path="artists" element={<AdminArtists />} />
                 <Route path="demo" element={<AdminDemo />} />
                 <Route path="live-tv" element={<AdminLiveTV />} />
                 <Route path="genres" element={<AdminGenres />} />

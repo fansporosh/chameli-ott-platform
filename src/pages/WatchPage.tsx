@@ -7,6 +7,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { recordWatch } from '../lib/watchHistory';
 import type { Content } from '../types/database';
 import VideoPlayer from '../components/VideoPlayer';
+import ContentArtists from '../components/ContentArtists';
 import ContentMeta from '../components/ContentMeta';
 import EmptyState from '../components/EmptyState';
 import { contentPath, localized } from '../lib/content';
@@ -105,6 +106,7 @@ export default function WatchPage() {
             </Link>
           </div>
         </div>
+        <ContentArtists contentId={content.id} className="mt-10" />
       </div>
     </div>
   );

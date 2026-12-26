@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Check, ChevronLeft, Copy, Facebook, Film, MessageCircle, Play, Plus, Share2, User } from 'lucide-react';
+import { Check, ChevronLeft, Copy, Facebook, Film, MessageCircle, Play, Plus, Share2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { recordWatch } from '../lib/watchHistory';
-import type { Content, Season, Episode, CastMember, Director, ContentWithRelations } from '../types/database';
+import type { Content, Season, Episode, ContentWithRelations } from '../types/database';
 import VideoPlayer from '../components/VideoPlayer';
+import ContentArtists from '../components/ContentArtists';
 import ContentCard from '../components/ContentCard';
 import AuthModal from '../components/AuthModal';
 import ContentMeta from '../components/ContentMeta';
@@ -54,25 +55,6 @@ export default function ContentDetailPage() {
 
         const content = contentData as Content;
 
-        // Fetch cast members
-        const { data: castData } = await supabase
-          .from('content_cast')
-          .select('character_name, cast_members(*)')
-          .eq('content_id', content.id);
-
-        const castMembers = castData?.map((c: { cast_members: CastMember; character_name: string }) => ({
-          ...c.cast_members,
-          character_name: c.character_name,
-        })) as CastMember[] | undefined;
-
-        // Fetch directors
-        const { data: directorData } = await supabase
-          .from('content_directors')
-          .select('directors(*)')
-          .eq('content_id', content.id);
-
-        const directors = directorData?.map((d: { directors: Director }) => d.directors) as Director[] | undefined;
-
         // Fetch seasons and episodes for series
         let seasons: (Season & { episodes?: Episode[] })[] = [];
         if (content.content_type === 'series') {
@@ -98,8 +80,6 @@ export default function ContentDetailPage() {
 
         setContent({
           ...content,
-          cast_members: castMembers,
-          directors,
           seasons,
         });
 
@@ -242,7 +222,6 @@ export default function ContentDetailPage() {
     ? `${content.title}: ${isBangla ? 'পর্ব' : 'Episode'} ${formatNumber(selectedEpisode.episode_number, isBangla)}, ${selectedEpisode.title}`
     : content.title;
 
-  const hasPeople = !!content.directors?.length || !!content.cast_members?.length;
   const hasEpisodes = content.content_type === 'series' && !!content.seasons?.length;
 
   return (
@@ -349,110 +328,76 @@ export default function ContentDetailPage() {
         </div>
       </section>
 
-      <div className={`grid gap-10 px-4 pt-10 sm:px-6 lg:gap-16 lg:px-8 ${hasPeople ? 'lg:grid-cols-[minmax(0,1fr)_20rem]' : ''}`}>
-        <div className="min-w-0 space-y-10">
-          {content.description && (
-            <section>
-              <h2 className="section-title mb-2">{t('content.synopsis')}</h2>
-              <p className="max-w-[70ch] text-base leading-relaxed text-surface-200 sm:text-lg">{content.description}</p>
-            </section>
-          )}
-
-          {hasEpisodes && (
-            <section>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="section-title">{t('content.episodes')}</h2>
-                {content.seasons!.length > 1 && (
-                  <div role="group" aria-label={t('content.season')} className="flex max-w-full gap-2 overflow-x-auto hide-scrollbar">
-                    {content.seasons!.map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        aria-pressed={selectedSeason === s.season_number}
-                        onClick={() => setSelectedSeason(s.season_number)}
-                        className={`chip ${selectedSeason === s.season_number ? 'chip-active' : ''}`}
-                      >
-                        {t('content.season')} {formatNumber(s.season_number, isBangla)}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {!currentSeason?.episodes?.length && (
-                <p className="text-surface-300">{isBangla ? 'এই সিজনের পর্ব এখনো আসেনি।' : 'No episodes in this season yet.'}</p>
-              )}
-
-              <ol className="-mx-2 space-y-1">
-                {currentSeason?.episodes?.map((episode) => (
-                  <li key={episode.id}>
-                    <button
-                      type="button"
-                      onClick={() => handlePlayVideo(episode)}
-                      className="group flex w-full items-start gap-4 rounded-lg p-2 text-left transition-colors hover:bg-surface-900"
-                    >
-                      <span className="relative block aspect-video w-32 flex-shrink-0 overflow-hidden rounded-md bg-surface-800 sm:w-48">
-                        <img
-                          src={episode.thumbnail_url || content.thumbnail_url || FALLBACK_IMAGE}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                        />
-                        <span className="absolute bottom-1.5 left-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-surface-950/80 transition-colors group-hover:bg-brand-500">
-                          <Play className="ml-0.5 h-3.5 w-3.5 fill-white text-white" />
-                        </span>
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap gap-x-3 text-sm text-surface-400">
-                          <span>{isBangla ? 'পর্ব' : 'Episode'} {formatNumber(episode.episode_number, isBangla)}</span>
-                          {!!episode.duration_minutes && <span>{durationLabel(episode.duration_minutes, isBangla)}</span>}
-                        </span>
-                        <span className="block text-base font-semibold text-surface-50 sm:text-lg">{contentTitle(episode, isBangla)}</span>
-                        {contentDescription(episode, isBangla) && (
-                          <span className="mt-0.5 block max-w-[65ch] text-sm leading-relaxed text-surface-300 line-clamp-2">{contentDescription(episode, isBangla)}</span>
-                        )}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-        </div>
-
-        {hasPeople && (
-          <aside className="space-y-8">
-            {!!content.directors?.length && (
-              <section>
-                <h2 className="section-title mb-2">
-                  {content.directors.length > 1 ? t('content.directors') : t('content.director')}
-                </h2>
-                <p className="text-base text-surface-200">{content.directors.map((d) => d.name).join(', ')}</p>
-              </section>
-            )}
-
-            {!!content.cast_members?.length && (
-              <section>
-                <h2 className="section-title mb-3">{t('content.cast')}</h2>
-                <ul className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-1">
-                  {content.cast_members.map((cast) => (
-                    <li key={cast.id} className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-800">
-                        {cast.image_url
-                          ? <img src={cast.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
-                          : <User className="h-5 w-5 text-surface-500" />}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium text-surface-50">{cast.name}</span>
-                        {cast.character_name && <span className="block truncate text-sm text-surface-400">{cast.character_name}</span>}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </aside>
+      <div className="space-y-10 px-4 pt-10 sm:px-6 lg:px-8">
+        {content.description && (
+          <section>
+            <h2 className="section-title mb-2">{t('content.synopsis')}</h2>
+            <p className="max-w-[70ch] text-base leading-relaxed text-surface-200 sm:text-lg">{content.description}</p>
+          </section>
         )}
+
+        {hasEpisodes && (
+          <section>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="section-title">{t('content.episodes')}</h2>
+              {content.seasons!.length > 1 && (
+                <div role="group" aria-label={t('content.season')} className="flex max-w-full gap-2 overflow-x-auto hide-scrollbar">
+                  {content.seasons!.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      aria-pressed={selectedSeason === s.season_number}
+                      onClick={() => setSelectedSeason(s.season_number)}
+                      className={`chip ${selectedSeason === s.season_number ? 'chip-active' : ''}`}
+                    >
+                      {t('content.season')} {formatNumber(s.season_number, isBangla)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {!currentSeason?.episodes?.length && (
+              <p className="text-surface-300">{isBangla ? 'এই সিজনের পর্ব এখনো আসেনি।' : 'No episodes in this season yet.'}</p>
+            )}
+
+            <ol className="-mx-2 space-y-1">
+              {currentSeason?.episodes?.map((episode) => (
+                <li key={episode.id}>
+                  <button
+                    type="button"
+                    onClick={() => handlePlayVideo(episode)}
+                    className="group flex w-full items-start gap-4 rounded-lg p-2 text-left transition-colors hover:bg-surface-900"
+                  >
+                    <span className="relative block aspect-video w-32 flex-shrink-0 overflow-hidden rounded-md bg-surface-800 sm:w-48">
+                      <img
+                        src={episode.thumbnail_url || content.thumbnail_url || FALLBACK_IMAGE}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                      <span className="absolute bottom-1.5 left-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-surface-950/80 transition-colors group-hover:bg-brand-500">
+                        <Play className="ml-0.5 h-3.5 w-3.5 fill-white text-white" />
+                      </span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap gap-x-3 text-sm text-surface-400">
+                        <span>{isBangla ? 'পর্ব' : 'Episode'} {formatNumber(episode.episode_number, isBangla)}</span>
+                        {!!episode.duration_minutes && <span>{durationLabel(episode.duration_minutes, isBangla)}</span>}
+                      </span>
+                      <span className="block text-base font-semibold text-surface-50 sm:text-lg">{contentTitle(episode, isBangla)}</span>
+                      {contentDescription(episode, isBangla) && (
+                        <span className="mt-0.5 block max-w-[65ch] text-sm leading-relaxed text-surface-300 line-clamp-2">{contentDescription(episode, isBangla)}</span>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        <ContentArtists contentId={content.id} />
       </div>
 
       {content.genres && <SimilarContent genreId={content.genres.id} excludeId={content.id} />}
