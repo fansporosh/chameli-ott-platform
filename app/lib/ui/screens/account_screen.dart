@@ -70,7 +70,7 @@ class AccountView extends StatelessWidget {
             Row(
               spacing: 10,
               children: [
-                const Icon(Icons.language, color: C.muted),
+                const Icon(Icons.language, color: C.logo),
                 Expanded(
                   child: Text(app.t('ভাষা', 'Language'), style: const TextStyle(fontSize: 16)),
                 ),
@@ -90,7 +90,7 @@ class AccountView extends StatelessWidget {
               Row(
                 spacing: 10,
                 children: [
-                  const Icon(Icons.account_balance_wallet_outlined, color: C.muted),
+                  const Icon(Icons.account_balance_wallet_outlined, color: C.logo),
                   Expanded(
                     child: Text(app.t('ওয়ালেট', 'Wallet'), style: const TextStyle(fontSize: 16)),
                   ),
@@ -202,7 +202,7 @@ class _Item extends StatelessWidget {
           child: Row(
             spacing: 14,
             children: [
-              Icon(icon, color: C.soft),
+              Icon(icon, color: icon == Icons.delete_outline ? C.brandLight : C.logo),
               Expanded(child: Text(label, style: const TextStyle(fontSize: 16))),
               const Icon(Icons.chevron_right, color: C.muted),
             ],

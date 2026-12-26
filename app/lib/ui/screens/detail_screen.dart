@@ -103,7 +103,7 @@ class _DetailScreenState extends State<DetailScreen> {
           tooltip: app.t('ফিরে যান', 'Back'),
           style: IconButton.styleFrom(backgroundColor: const Color(0x8008110E)),
           onPressed: () => Navigator.of(context).pop(),
-          icon: const Icon(Icons.arrow_back, color: C.white),
+          icon: const Icon(Icons.arrow_back, color: C.logo),
         ),
       ),
     ),

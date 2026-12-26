@@ -227,7 +227,7 @@ class _Tile extends StatelessWidget {
             Positioned(
               right: -10,
               bottom: -14,
-              child: Icon(icon, size: 74, color: C.muted.withValues(alpha: .2)),
+              child: Icon(icon, size: 74, color: C.logo.withValues(alpha: .3)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 10, 44, 10),

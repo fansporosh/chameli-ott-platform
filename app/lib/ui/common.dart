@@ -151,7 +151,8 @@ class Btn extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 spacing: 8,
                 children: [
-                  if (icon != null) Icon(icon, color: fg, size: 22),
+                  if (icon != null)
+                    Icon(icon, color: style == BtnStyle.plain ? C.logo : fg, size: 22),
                   Flexible(
                     child: Text(
                       label,
@@ -516,7 +517,7 @@ class Message extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 52, color: C.muted),
+          Icon(icon, size: 52, color: C.logo),
           const SizedBox(height: 14),
           Text(
             title,

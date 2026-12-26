@@ -96,7 +96,7 @@ class _MobileShellState extends State<MobileShell> {
           IconButton(
             tooltip: app.t('সার্চ', 'Search'),
             onPressed: () => push(context, const SearchScreen()),
-            icon: const Icon(Icons.search, color: C.white),
+            icon: const Icon(Icons.search, color: C.logo),
           ),
           const SizedBox(width: 6),
         ],
@@ -239,7 +239,7 @@ class _Shortcuts extends StatelessWidget {
             spacing: gap,
             runSpacing: gap,
             children: [
-              for (final (i, (icon, label, onTap)) in items.indexed)
+              for (final (icon, label, onTap) in items)
                 SizedBox(
                   width: width,
                   child: Pressable(
@@ -257,7 +257,7 @@ class _Shortcuts extends StatelessWidget {
                         child: Column(
                           spacing: 6,
                           children: [
-                            Icon(icon, size: 25, color: i == 0 ? C.brandLight : C.muted),
+                            Icon(icon, size: 25, color: C.logo),
                             Text(
                               label,
                               maxLines: 1,

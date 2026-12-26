@@ -15,7 +15,8 @@ abstract final class C {
   /// The brand red for small text and icons, which need more contrast.
   static const brandLight = Color(0xFFFF6F5C);
 
-  /// The orange of the logo.
+  /// The orange of the logo, also used for icons. Icons on red or white
+  /// buttons and player controls keep the colour of their text.
   static const logo = Color(0xFFFF7421);
   static const gold = Color(0xFFFCD34D);
   static const live = brand;
@@ -52,6 +53,7 @@ ThemeData chameliTheme() {
     scaffoldBackgroundColor: C.bg,
     fontFamily: _font,
     appBarTheme: const AppBarTheme(
+      iconTheme: IconThemeData(color: C.logo),
       backgroundColor: C.bg,
       surfaceTintColor: Colors.transparent,
       titleTextStyle: TextStyle(
@@ -66,13 +68,13 @@ ThemeData chameliTheme() {
       surfaceTintColor: Colors.transparent,
       indicatorColor: Colors.transparent,
       height: 64,
-      iconTheme: const WidgetStatePropertyAll(IconThemeData(color: C.muted, size: 24)),
+      iconTheme: const WidgetStatePropertyAll(IconThemeData(color: C.logo, size: 24)),
       labelTextStyle: WidgetStateProperty.resolveWith(navLabel),
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: C.bg,
       indicatorColor: Colors.transparent,
-      unselectedIconTheme: const IconThemeData(color: C.muted, size: 26),
+      unselectedIconTheme: const IconThemeData(color: C.logo, size: 26),
       unselectedLabelTextStyle: navLabel(const {}),
       selectedLabelTextStyle: navLabel(const {WidgetState.selected}),
     ),
@@ -85,6 +87,7 @@ ThemeData chameliTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: C.raised,
+      prefixIconColor: C.logo,
       hintStyle: const TextStyle(color: C.muted),
       border: UnderlineInputBorder(borderRadius: radius, borderSide: BorderSide.none),
       focusedBorder: UnderlineInputBorder(

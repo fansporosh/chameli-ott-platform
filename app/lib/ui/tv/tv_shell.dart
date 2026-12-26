@@ -233,7 +233,7 @@ class _MenuItem extends StatelessWidget {
                 width: 44,
                 child: selected && !focused
                     ? const Center(child: Jasmine(size: 20))
-                    : Icon(icon, size: 21, color: color),
+                    : Icon(icon, size: 21, color: focused ? C.bg : C.logo),
               ),
               if (open)
                 Expanded(

@@ -205,7 +205,7 @@ class _Action extends StatelessWidget {
               height: 48,
               decoration: const BoxDecoration(color: Color(0x9908110E), shape: BoxShape.circle),
               foregroundDecoration: focused ? focusRing(true, 24) : null,
-              child: Icon(icon, color: C.white),
+              child: Icon(icon, color: C.logo),
             ),
             Text(
               label,
