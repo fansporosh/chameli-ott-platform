@@ -82,6 +82,10 @@ export default function ContentDetailPage() {
           }
         }
 
+        // Not every series starts at season 1; open the first season that has episodes
+        const firstSeason = seasons.find((s) => s.episodes?.length);
+        if (firstSeason) setSelectedSeason(firstSeason.season_number);
+
         setContent({
           ...content,
           cast_members: castMembers,
@@ -168,7 +172,8 @@ export default function ContentDetailPage() {
     if (episode) {
       setSelectedEpisode(episode);
     } else {
-      setSelectedEpisode(null);
+      // A series plays the first episode of the open season
+      setSelectedEpisode(currentSeason?.episodes?.[0] ?? null);
     }
     setShowPlayer(true);
   };
@@ -210,7 +215,7 @@ export default function ContentDetailPage() {
   const currentSeason = content.seasons?.find((s) => s.season_number === selectedSeason);
   const videoSrc = selectedEpisode?.video_url || content.video_url || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
   const videoTitle = selectedEpisode
-    ? `${content.title} - S${selectedSeason?.season_number}E${selectedEpisode.episode_number}: ${selectedEpisode.title}`
+    ? `${content.title} - S${selectedSeason}E${selectedEpisode.episode_number}: ${selectedEpisode.title}`
     : content.title;
 
   return (

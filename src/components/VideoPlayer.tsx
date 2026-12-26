@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import type Hls from 'hls.js';
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, SkipBack, SkipForward, Settings, PictureInPicture } from 'lucide-react';
 
 interface VideoPlayerProps {
@@ -11,6 +12,19 @@ interface VideoPlayerProps {
   onProgress?: (progress: number, currentTime: number) => void;
   autoPlay?: boolean;
   showControls?: boolean;
+  /** Live channel: treat the address as HLS unless it is clearly a video file, and show live controls. */
+  live?: boolean;
+}
+
+const DEFAULT_SRC = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+
+// iPhone Safari can only put the <video> element itself into fullscreen.
+type IOSVideoElement = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+
+function isHlsUrl(url: string, live: boolean) {
+  const path = url.split(/[?#]/)[0].toLowerCase();
+  if (path.endsWith('.m3u8')) return true;
+  return live && !/\.(mp4|m4v|webm|ogv|ogg|mov)$/.test(path);
 }
 
 function isGoogleDriveUrl(url: string) {
@@ -23,24 +37,13 @@ function toGoogleDriveEmbed(url: string) {
   return url;
 }
 
-export default function VideoPlayer({
-  src = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-  poster,
-  title,
-  onStart,
-  onComplete,
-  onProgress,
-  autoPlay = false,
-  showControls: initialShowControls = true,
-}: VideoPlayerProps) {
-  const startedRef = useRef(false);
-
-  if (src && isGoogleDriveUrl(src)) {
-    const embedUrl = toGoogleDriveEmbed(src);
+export default function VideoPlayer(props: VideoPlayerProps) {
+  const { src = DEFAULT_SRC, title, onStart } = props;
+  if (isGoogleDriveUrl(src)) {
     return (
       <div className="relative w-full aspect-video bg-black rounded-xl overflow-hidden">
         <iframe
-          src={embedUrl}
+          src={toGoogleDriveEmbed(src)}
           className="w-full h-full"
           allow="autoplay; fullscreen"
           allowFullScreen
@@ -51,12 +54,27 @@ export default function VideoPlayer({
       </div>
     );
   }
+  return <NativePlayer {...props} src={src} />;
+}
+
+function NativePlayer({
+  src,
+  poster,
+  title,
+  onStart,
+  onComplete,
+  onProgress,
+  autoPlay = false,
+  showControls: initialShowControls = true,
+  live = false,
+}: VideoPlayerProps & { src: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
+  const startedRef = useRef(false);
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const [playing, setPlaying] = useState(autoPlay);
+  const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(1);
   const [currentTime, setCurrentTime] = useState(0);
@@ -69,6 +87,85 @@ export default function VideoPlayer({
   const [showSettings, setShowSettings] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Live streams report an infinite duration, so there is no timeline to seek on.
+  const isLive = live || duration === Infinity;
+
+  // Attach the source. hls.js is tried first because it works in Chrome, Edge,
+  // Firefox and desktop Safari; browsers without it (iPhone) play HLS natively.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    let cancelled = false;
+    let hls: Hls | null = null;
+
+    setError(null);
+    setLoading(true);
+    setPlaying(false);
+
+    const fail = (message = 'Video failed to load') => {
+      if (cancelled) return;
+      setError(message);
+      setLoading(false);
+    };
+
+    const attach = async () => {
+      if (!isHlsUrl(src, live)) {
+        video.src = src;
+        return;
+      }
+
+      const { default: HlsPlayer } = await import('hls.js');
+      if (cancelled) return;
+
+      if (!HlsPlayer.isSupported()) {
+        if (video.canPlayType('application/vnd.apple.mpegurl')) {
+          video.src = src;
+        } else {
+          fail('This browser cannot play live streams');
+        }
+        return;
+      }
+
+      const player = new HlsPlayer({ liveDurationInfinity: true });
+      hls = player;
+      let lastRecovery = 0;
+      player.on(HlsPlayer.Events.ERROR, (_event, data) => {
+        if (!data.fatal) return;
+        // Decoder hiccups can usually be recovered; give up if they repeat quickly.
+        if (data.type === HlsPlayer.ErrorTypes.MEDIA_ERROR && Date.now() - lastRecovery > 5000) {
+          lastRecovery = Date.now();
+          player.recoverMediaError();
+          return;
+        }
+        console.error('Stream error:', data.type, data.details);
+        player.destroy();
+        fail(live ? 'This channel is not available right now' : undefined);
+      });
+      player.loadSource(src);
+      player.attachMedia(video);
+    };
+
+    attach().catch((err) => {
+      console.error('Player error:', err);
+      fail();
+    });
+
+    return () => {
+      cancelled = true;
+      hls?.destroy();
+      video.removeAttribute('src');
+      video.load();
+    };
+  }, [src, live, reloadKey]);
+
+  useEffect(() => {
+    const onFullscreenChange = () => setFullscreen(document.fullscreenElement === containerRef.current);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
 
   const hideControlsTimeout = useCallback(() => {
     if (controlsTimeoutRef.current) {
@@ -102,7 +199,6 @@ export default function VideoPlayer({
         console.error('Play error:', e);
       });
     }
-    setPlaying(!playing);
   };
 
   const toggleMute = () => {
@@ -128,7 +224,7 @@ export default function VideoPlayer({
       setBuffered(videoRef.current.buffered.end(videoRef.current.buffered.length - 1));
     }
 
-    if (onProgress && duration > 0) {
+    if (onProgress && duration > 0 && isFinite(duration)) {
       onProgress((videoRef.current.currentTime / duration) * 100, videoRef.current.currentTime);
     }
   };
@@ -137,9 +233,23 @@ export default function VideoPlayer({
     if (!videoRef.current) return;
     setDuration(videoRef.current.duration);
     setLoading(false);
+    if (autoPlay) startPlayback(videoRef.current);
+  };
+
+  // Browsers may refuse to autoplay with sound, so fall back to muted playback.
+  const startPlayback = async (video: HTMLVideoElement) => {
+    try {
+      await video.play();
+    } catch (err) {
+      if ((err as DOMException).name !== 'NotAllowedError') return;
+      video.muted = true;
+      setMuted(true);
+      video.play().catch(() => {});
+    }
   };
 
   const handlePlaying = () => {
+    setLoading(false);
     if (startedRef.current) return;
     startedRef.current = true;
     onStart?.();
@@ -149,6 +259,8 @@ export default function VideoPlayer({
   const handleCanPlay = () => setLoading(false);
 
   const handleError = () => {
+    // While hls.js is attached (blob: source) it reports and recovers errors itself.
+    if (!videoRef.current?.getAttribute('src') || videoRef.current.src.startsWith('blob:')) return;
     setError('Video failed to load');
     setLoading(false);
   };
@@ -159,7 +271,7 @@ export default function VideoPlayer({
   };
 
   const seek = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!progressRef.current || !videoRef.current) return;
+    if (!progressRef.current || !videoRef.current || !isFinite(duration)) return;
     const rect = progressRef.current.getBoundingClientRect();
     const percent = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     videoRef.current.currentTime = percent * duration;
@@ -179,13 +291,16 @@ export default function VideoPlayer({
   const toggleFullscreen = async () => {
     if (!containerRef.current) return;
 
+    if (!containerRef.current.requestFullscreen) {
+      (videoRef.current as IOSVideoElement | null)?.webkitEnterFullscreen?.();
+      return;
+    }
+
     try {
       if (!document.fullscreenElement) {
         await containerRef.current.requestFullscreen();
-        setFullscreen(true);
       } else {
         await document.exitFullscreen();
-        setFullscreen(false);
       }
     } catch (err) {
       console.error('Fullscreen error:', err);
@@ -224,8 +339,9 @@ export default function VideoPlayer({
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
-  const bufferedPercent = duration > 0 ? (buffered / duration) * 100 : 0;
+  const hasTimeline = duration > 0 && isFinite(duration);
+  const progress = hasTimeline ? (currentTime / duration) * 100 : 0;
+  const bufferedPercent = hasTimeline ? (buffered / duration) * 100 : 0;
 
   return (
     <div
@@ -240,19 +356,20 @@ export default function VideoPlayer({
       {/* Video Element */}
       <video
         ref={videoRef}
-        src={src}
         poster={poster}
         className="w-full h-full object-contain"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onPlaying={handlePlaying}
         onTimeUpdate={handleTimeUpdate}
         onLoadedMetadata={handleLoadedMetadata}
-        onPlaying={handlePlaying}
+        onDurationChange={(e) => setDuration(e.currentTarget.duration)}
         onEnded={handleEnded}
         onWaiting={handleWaiting}
         onCanPlay={handleCanPlay}
         onError={handleError}
         onClick={togglePlay}
         playsInline
-        autoPlay={autoPlay}
       />
 
       {/* Loading Spinner */}
@@ -264,17 +381,11 @@ export default function VideoPlayer({
 
       {/* Error State */}
       {error && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/80">
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/80">
           <div className="text-center">
             <p className="text-white text-lg mb-2">{error}</p>
             <button
-              onClick={() => {
-                setError(null);
-                setLoading(true);
-                if (videoRef.current) {
-                  videoRef.current.load();
-                }
-              }}
+              onClick={() => setReloadKey((k) => k + 1)}
               className="btn-primary text-sm px-4 py-2"
             >
               Retry
@@ -311,34 +422,36 @@ export default function VideoPlayer({
         }`}
       >
         {/* Progress Bar */}
-        <div
-          ref={progressRef}
-          onClick={seek}
-          className="relative h-1.5 bg-surface-700/50 rounded-full mb-4 cursor-pointer group/progress hover:h-2.5 transition-all"
-        >
-          {/* Buffered */}
+        {!isLive && (
           <div
-            className="absolute left-0 top-0 h-full bg-surface-500/50 rounded-full"
-            style={{ width: `${bufferedPercent}%` }}
-          />
-          {/* Progress */}
-          <div
-            className="absolute left-0 top-0 h-full bg-brand-500 rounded-full transition-all"
-            style={{ width: `${progress}%` }}
-          />
-          {/* Thumb */}
-          <div
-            className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-brand-500 rounded-full opacity-0 group-hover/progress:opacity-100 shadow-lg transition-all"
-            style={{ left: `calc(${progress}% - 8px)` }}
-          />
-          {/* Preview Tooltip */}
-          <div
-            className="absolute bottom-full mb-2 -translate-x-1/2 bg-surface-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover/progress:opacity-100 transition-opacity pointer-events-none"
-            style={{ left: `${progress}%` }}
+            ref={progressRef}
+            onClick={seek}
+            className="relative h-1.5 bg-surface-700/50 rounded-full mb-4 cursor-pointer group/progress hover:h-2.5 transition-all"
           >
-            {formatTime(currentTime)}
+            {/* Buffered */}
+            <div
+              className="absolute left-0 top-0 h-full bg-surface-500/50 rounded-full"
+              style={{ width: `${bufferedPercent}%` }}
+            />
+            {/* Progress */}
+            <div
+              className="absolute left-0 top-0 h-full bg-brand-500 rounded-full transition-all"
+              style={{ width: `${progress}%` }}
+            />
+            {/* Thumb */}
+            <div
+              className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-brand-500 rounded-full opacity-0 group-hover/progress:opacity-100 shadow-lg transition-all"
+              style={{ left: `calc(${progress}% - 8px)` }}
+            />
+            {/* Preview Tooltip */}
+            <div
+              className="absolute bottom-full mb-2 -translate-x-1/2 bg-surface-900 text-white text-xs px-2 py-1 rounded opacity-0 group-hover/progress:opacity-100 transition-opacity pointer-events-none"
+              style={{ left: `${progress}%` }}
+            >
+              {formatTime(currentTime)}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Controls Row */}
         <div className="flex items-center justify-between">
@@ -356,31 +469,35 @@ export default function VideoPlayer({
               )}
             </button>
 
-            {/* Skip Back */}
-            <button
-              onClick={() => skip(-10)}
-              className="p-2 rounded-lg hover:bg-white/10 transition-colors group"
-            >
-              <div className="relative">
-                <SkipBack className="w-5 h-5 text-white" />
-                <span className="absolute inset-0 flex items-center justify-center text-[8px] text-white font-bold">
-                  10
-                </span>
-              </div>
-            </button>
+            {!isLive && (
+              <>
+                {/* Skip Back */}
+                <button
+                  onClick={() => skip(-10)}
+                  className="p-2 rounded-lg hover:bg-white/10 transition-colors group"
+                >
+                  <div className="relative">
+                    <SkipBack className="w-5 h-5 text-white" />
+                    <span className="absolute inset-0 flex items-center justify-center text-[8px] text-white font-bold">
+                      10
+                    </span>
+                  </div>
+                </button>
 
-            {/* Skip Forward */}
-            <button
-              onClick={() => skip(10)}
-              className="p-2 rounded-lg hover:bg-white/10 transition-colors group"
-            >
-              <div className="relative">
-                <SkipForward className="w-5 h-5 text-white" />
-                <span className="absolute inset-0 flex items-center justify-center text-[8px] text-white font-bold">
-                  10
-                </span>
-              </div>
-            </button>
+                {/* Skip Forward */}
+                <button
+                  onClick={() => skip(10)}
+                  className="p-2 rounded-lg hover:bg-white/10 transition-colors group"
+                >
+                  <div className="relative">
+                    <SkipForward className="w-5 h-5 text-white" />
+                    <span className="absolute inset-0 flex items-center justify-center text-[8px] text-white font-bold">
+                      10
+                    </span>
+                  </div>
+                </button>
+              </>
+            )}
 
             {/* Volume Control */}
             <div
@@ -416,11 +533,18 @@ export default function VideoPlayer({
             </div>
 
             {/* Time */}
-            <div className="flex items-center gap-1.5 text-white text-sm px-2">
-              <span className="font-medium">{formatTime(currentTime)}</span>
-              <span className="text-surface-500">/</span>
-              <span className="text-surface-400">{formatTime(duration)}</span>
-            </div>
+            {isLive ? (
+              <div className="flex items-center gap-1.5 text-white text-xs font-bold px-2">
+                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                LIVE
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5 text-white text-sm px-2">
+                <span className="font-medium">{formatTime(currentTime)}</span>
+                <span className="text-surface-500">/</span>
+                <span className="text-surface-400">{formatTime(duration)}</span>
+              </div>
+            )}
           </div>
 
           {/* Right Controls */}
@@ -430,45 +554,49 @@ export default function VideoPlayer({
               {title}
             </div>
 
-            {/* Settings */}
-            <div className="relative">
-              <button
-                onClick={() => setShowSettings(!showSettings)}
-                className="p-2 rounded-lg hover:bg-white/10 transition-colors"
-              >
-                <Settings className="w-5 h-5 text-white" />
-              </button>
+            {/* Settings (playback speed, not meaningful for live) */}
+            {!isLive && (
+              <div className="relative">
+                <button
+                  onClick={() => setShowSettings(!showSettings)}
+                  className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+                >
+                  <Settings className="w-5 h-5 text-white" />
+                </button>
 
-              {/* Settings Menu */}
-              {showSettings && (
-                <div className="absolute bottom-full right-0 mb-2 w-48 bg-surface-900/95 backdrop-blur-xl rounded-xl shadow-xl border border-surface-700 overflow-hidden animate-scale-in">
-                  <div className="p-2">
-                    <p className="text-xs text-surface-400 px-3 py-2">Playback Speed</p>
-                    {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
-                      <button
-                        key={rate}
-                        onClick={() => changePlaybackRate(rate)}
-                        className={`w-full text-left px-3 py-2 text-sm rounded-lg transition-colors ${
-                          playbackRate === rate
-                            ? 'bg-brand-500/20 text-brand-400'
-                            : 'text-surface-300 hover:bg-surface-800'
-                        }`}
-                      >
-                        {rate === 1 ? 'Normal' : `${rate}x`}
-                      </button>
-                    ))}
+                {/* Settings Menu */}
+                {showSettings && (
+                  <div className="absolute bottom-full right-0 mb-2 w-48 bg-surface-900/95 backdrop-blur-xl rounded-xl shadow-xl border border-surface-700 overflow-hidden animate-scale-in">
+                    <div className="p-2">
+                      <p className="text-xs text-surface-400 px-3 py-2">Playback Speed</p>
+                      {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
+                        <button
+                          key={rate}
+                          onClick={() => changePlaybackRate(rate)}
+                          className={`w-full text-left px-3 py-2 text-sm rounded-lg transition-colors ${
+                            playbackRate === rate
+                              ? 'bg-brand-500/20 text-brand-400'
+                              : 'text-surface-300 hover:bg-surface-800'
+                          }`}
+                        >
+                          {rate === 1 ? 'Normal' : `${rate}x`}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
 
             {/* Picture-in-Picture */}
-            <button
-              onClick={togglePiP}
-              className="p-2 rounded-lg hover:bg-white/10 transition-colors hidden sm:block"
-            >
-              <PictureInPicture className="w-5 h-5 text-white" />
-            </button>
+            {document.pictureInPictureEnabled && (
+              <button
+                onClick={togglePiP}
+                className="p-2 rounded-lg hover:bg-white/10 transition-colors hidden sm:block"
+              >
+                <PictureInPicture className="w-5 h-5 text-white" />
+              </button>
+            )}
 
             {/* Fullscreen */}
             <button
@@ -488,7 +616,7 @@ export default function VideoPlayer({
       {/* Keyboard Shortcuts Hint */}
       <div className="absolute top-4 left-4 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
         <div className="text-xs text-surface-400 bg-surface-900/80 px-3 py-1.5 rounded-lg">
-          {playing ? 'Space to pause' : 'Space to play'} • ← → Seek • ↑ ↓ Volume
+          {playing ? 'Space to pause' : 'Space to play'} {isLive ? '' : '• ← → Seek '}• ↑ ↓ Volume
         </div>
       </div>
     </div>
