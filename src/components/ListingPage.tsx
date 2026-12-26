@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import ContentCard from './ContentCard';
+import EmptyState from './EmptyState';
 import { useLanguage } from '../hooks/useLanguage';
-import type { Content, Genre } from '../types/database';
 import { genreName } from '../lib/content';
+import type { Content, Genre } from '../types/database';
 
 export const LISTING_GRID = 'grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-8 lg:grid-cols-4 xl:grid-cols-5';
 
@@ -16,7 +17,7 @@ export function PageHeader({ title, intro }: PageHeaderProps) {
   return (
     <header className="mb-6 sm:mb-8">
       <h1 className="page-title">{title}</h1>
-      <p className="mt-1 text-base text-surface-300 sm:text-lg">{intro}</p>
+      <p className="mt-2 text-base text-surface-300 sm:text-lg">{intro}</p>
     </header>
   );
 }
@@ -30,14 +31,16 @@ interface ListingPageProps extends PageHeaderProps {
   genres?: Genre[];
   selectedGenre?: string | null;
   onSelectGenre?: (genreId: string | null) => void;
+  /** Shown beside the genre buttons, for example a sort menu. */
+  toolbar?: ReactNode;
   /** Replaces the standard grid of cards. */
   children?: ReactNode;
 }
 
 /** Shared layout for the section pages. Each page keeps its own data loading. */
 export default function ListingPage({
-  title, intro, items, loading, emptyIcon: EmptyIcon, emptyTitle, emptyText,
-  genres = [], selectedGenre = null, onSelectGenre, children,
+  title, intro, items, loading, emptyIcon, emptyTitle, emptyText,
+  genres = [], selectedGenre = null, onSelectGenre, toolbar, children,
 }: ListingPageProps) {
   const { language } = useLanguage();
   const isBangla = language === 'bn';
@@ -46,23 +49,32 @@ export default function ListingPage({
     <div className="min-h-screen px-4 pb-16 pt-24 sm:px-6 lg:px-8">
       <PageHeader title={title} intro={intro} />
 
-      {onSelectGenre && (
-        <div
-          role="group"
-          aria-label={isBangla ? 'জনরা' : 'Genre'}
-          className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 py-1 hide-scrollbar sm:mx-0 sm:mb-8 sm:flex-wrap sm:px-0"
-        >
-          {[{ id: null, slug: '', name: isBangla ? 'সব' : 'All' }, ...genres].map((genre) => (
-            <button
-              key={genre.id ?? 'all'}
-              type="button"
-              aria-pressed={selectedGenre === genre.id}
-              onClick={() => onSelectGenre(genre.id)}
-              className={`chip ${selectedGenre === genre.id ? 'chip-active' : ''}`}
-            >
-              {genreName(genre, isBangla)}
-            </button>
-          ))}
+      {(onSelectGenre || toolbar) && (
+        <div className="mb-6 flex flex-col gap-3 sm:mb-8 lg:flex-row lg:items-start lg:justify-between">
+          {onSelectGenre && (
+            <div role="group" aria-label={isBangla ? 'জনরা' : 'Genre'} className="chip-row">
+              <button
+                type="button"
+                aria-pressed={!selectedGenre}
+                onClick={() => onSelectGenre(null)}
+                className={`chip ${selectedGenre ? '' : 'chip-active'}`}
+              >
+                {isBangla ? 'সব' : 'All'}
+              </button>
+              {genres.map((genre) => (
+                <button
+                  key={genre.id}
+                  type="button"
+                  aria-pressed={selectedGenre === genre.id}
+                  onClick={() => onSelectGenre(genre.id)}
+                  className={`chip ${selectedGenre === genre.id ? 'chip-active' : ''}`}
+                >
+                  {genreName(genre, isBangla)}
+                </button>
+              ))}
+            </div>
+          )}
+          {toolbar}
         </div>
       )}
 
@@ -77,11 +89,7 @@ export default function ListingPage({
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="py-20 text-center">
-          <EmptyIcon className="mx-auto mb-4 h-12 w-12 text-surface-500" />
-          <h2 className="text-xl font-semibold text-surface-50">{emptyTitle}</h2>
-          {emptyText && <p className="mt-1 text-surface-300">{emptyText}</p>}
-        </div>
+        <EmptyState icon={emptyIcon} title={emptyTitle} text={emptyText} />
       ) : (
         children ?? (
           <div className={LISTING_GRID}>

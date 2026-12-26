@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Crown, Play, Star } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
-import { contentPath, contentTypeLabel, FALLBACK_IMAGE, contentTitle } from '../lib/content';
+import { contentPath, contentTypeLabel, FALLBACK_IMAGE, formatNumber, contentTitle } from '../lib/content';
 import type { Content } from '../types/database';
 
 interface ContentCardProps {
@@ -51,11 +51,11 @@ export default function ContentCard({ content, showProgress = false, progress = 
       <h3 className="mt-2 truncate text-[0.9375rem] font-semibold leading-snug text-surface-50">{contentTitle(content, isBangla)}</h3>
       <p className="flex items-center gap-2.5 text-sm text-surface-400">
         <span className="truncate">{contentTypeLabel(content.content_type, isBangla)}</span>
-        {content.release_year && <span>{content.release_year}</span>}
-        {content.imdb_rating && (
+        {!!content.release_year && <span>{formatNumber(content.release_year, isBangla)}</span>}
+        {!!content.imdb_rating && (
           <span className="inline-flex items-center gap-1">
             <Star className="h-3 w-3 fill-current" />
-            {content.imdb_rating}
+            {formatNumber(content.imdb_rating, isBangla)}
           </span>
         )}
       </p>

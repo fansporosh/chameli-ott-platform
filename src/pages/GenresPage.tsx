@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom';
 import { Film, Ghost, Clapperboard, Award, Rocket, Heart, Laugh } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
+import { genreName } from '../lib/content';
 import { PageHeader } from '../components/ListingPage';
 import type { Genre } from '../types/database';
 import type { LucideIcon } from 'lucide-react';
-import { genreName } from '../lib/content';
 
 const genreIcons: Record<string, LucideIcon> = {
   'action-thriller': Film,

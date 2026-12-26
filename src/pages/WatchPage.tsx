@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Star, Clock, Loader2 } from 'lucide-react';
-import GenreName from '../components/GenreName';
-import { localized } from '../lib/content';
+import { ArrowLeft, Film, Info, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
+import { recordWatch } from '../lib/watchHistory';
 import type { Content } from '../types/database';
 import VideoPlayer from '../components/VideoPlayer';
+import ContentMeta from '../components/ContentMeta';
+import EmptyState from '../components/EmptyState';
+import { contentPath, localized } from '../lib/content';
 
 export default function WatchPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -16,6 +18,9 @@ export default function WatchPage() {
   const { language } = useLanguage();
   const [storedContent, setContent] = useState<Content | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const [startedId, setStartedId] = useState<string | null>(null);
+  const userId = user?.id;
 
   const isBangla = language === 'bn';
   const content = storedContent && localized(storedContent, isBangla);
@@ -32,29 +37,17 @@ export default function WatchPage() {
 
       if (data) {
         setContent(data as Content);
-
-        // Record watch history
-        if (user) {
-          // Delete existing entry first
-          await supabase
-            .from('watch_history')
-            .delete()
-            .eq('user_id', user.id)
-            .eq('content_id', data.id)
-            .is('episode_id', null);
-
-          await supabase.from('watch_history').insert({
-            user_id: user.id,
-            content_id: data.id,
-            last_watched: new Date().toISOString(),
-          });
-        }
       }
       setLoading(false);
     };
 
     fetchContent();
-  }, [slug, user]);
+  }, [slug]);
+
+  // Playback can start before the session has loaded, so wait for both
+  useEffect(() => {
+    if (startedId && userId) recordWatch(userId, startedId);
+  }, [startedId, userId]);
 
   if (loading) {
     return (
@@ -66,96 +59,50 @@ export default function WatchPage() {
 
   if (!content) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-black">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-white mb-4">
-            {isBangla ? 'কন্টেন্ট পাওয়া যায়নি' : 'Content not found'}
-          </h1>
-          <button onClick={() => navigate(-1)} className="btn-primary">
-            {isBangla ? 'ফিরে যান' : 'Go Back'}
+      <div className="flex min-h-[70svh] items-center justify-center">
+        <EmptyState icon={Film} title={isBangla ? 'কন্টেন্ট পাওয়া যায়নি' : 'Content not found'}>
+          <button type="button" onClick={() => navigate(-1)} className="btn-primary">
+            {isBangla ? 'ফিরে যান' : 'Back'}
           </button>
-        </div>
+        </EmptyState>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-black">
-      {/* Video Player Section */}
-      <div className="relative">
-        <VideoPlayer
-          src={content.video_url || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'}
-          poster={content.poster_url || content.thumbnail_url || undefined}
-          title={content.title}
-          autoPlay
-        />
+    <div className="pb-16">
+      {/* As wide as fits with the title still visible below */}
+      <div className="bg-black">
+        <div className="mx-auto w-full max-w-[calc((100svh-var(--nav-h)-7rem)*16/9)]">
+          <VideoPlayer
+            key={content.id}
+            src={content.video_url || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'}
+            poster={content.poster_url || content.thumbnail_url || undefined}
+            title={content.title}
+            onStart={() => setStartedId(content.id)}
+            autoPlay
+          />
+        </div>
       </div>
 
-      {/* Content Info Section */}
-      <div className="max-w-6xl mx-auto px-4 py-6">
-        {/* Back Button */}
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-white/70 hover:text-white mb-6 transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          {isBangla ? 'ফিরে যান' : 'Back'}
-        </button>
-
-        {/* Content Details */}
-        <div className="flex flex-col md:flex-row gap-6">
-          {/* Poster */}
-          <div className="hidden md:block flex-shrink-0">
-            <div className="w-48 rounded-xl overflow-hidden shadow-xl border border-surface-700">
-              <img
-                src={content.thumbnail_url || 'https://images.pexels.com/photos/3314815/pexels-photo-3314815.jpeg?auto=compress&cs=tinysrgb&w=400'}
-                alt={content.title}
-                className="w-full h-auto"
-              />
-            </div>
-          </div>
-
-          {/* Info */}
-          <div className="flex-1">
-            <h1 className="text-2xl sm:text-3xl font-bold text-white mb-3">{content.title}</h1>
-
-            {/* Meta */}
-            <div className="flex flex-wrap items-center gap-3 text-sm text-surface-400 mb-4">
-              {content.imdb_rating && (
-                <span className="flex items-center gap-1 text-yellow-400">
-                  <Star className="w-4 h-4 fill-yellow-400" />
-                  {content.imdb_rating}
-                </span>
-              )}
-              {content.release_year && <span>{content.release_year}</span>}
-              {content.genres && <span><GenreName genre={content.genres} /></span>}
-              {content.duration_minutes && (
-                <span className="flex items-center gap-1">
-                  <Clock className="w-4 h-4" />
-                  {content.duration_minutes} min
-                </span>
-              )}
-              {content.is_premium && (
-                <span className="px-2 py-0.5 bg-brand-500/20 text-brand-400 rounded text-xs font-medium">
-                  Premium
-                </span>
-              )}
-            </div>
-
-            {/* Description */}
+      <div className="px-4 pt-5 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-12">
+          <div className="min-w-0">
+            <h1 className="mb-1.5 text-2xl font-bold leading-snug text-surface-50 sm:text-3xl">{content.title}</h1>
+            <ContentMeta content={content} />
             {content.description && (
-              <p className="text-surface-300 mb-6">{content.description}</p>
+              <p className="mt-4 max-w-[70ch] text-base leading-relaxed text-surface-200">{content.description}</p>
             )}
-
-            {/* Actions */}
-            <div className="flex flex-wrap gap-3">
-              <Link
-                to={`/${content.content_type === 'series' ? 'series' : 'movie'}/${content.slug}`}
-                className="btn-secondary text-sm"
-              >
-                {isBangla ? 'বিস্তারিত দেখুন' : 'View Details'}
-              </Link>
-            </div>
+          </div>
+          <div className="flex flex-shrink-0 gap-3">
+            <button type="button" onClick={() => navigate(-1)} className="btn-secondary flex-1 !px-4 sm:flex-none">
+              <ArrowLeft className="h-5 w-5" />
+              {isBangla ? 'ফিরে যান' : 'Back'}
+            </button>
+            <Link to={contentPath(content)} className="btn-secondary flex-1 !px-4 sm:flex-none">
+              <Info className="h-5 w-5" />
+              {isBangla ? 'বিস্তারিত' : 'Details'}
+            </Link>
           </div>
         </div>
       </div>
