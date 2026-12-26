@@ -45,23 +45,21 @@ export default function AdminDashboard() {
     setLoading(true);
     const [
       { count: totalContent },
-      { count: totalUsers },
       { count: premiumContent },
       { count: featuredContent },
       { count: trendingContent },
       { count: totalChannels },
       { count: totalGenres },
-      { count: activeSubscriptions },
+      { data: userStats },
       { data: contentData },
     ] = await Promise.all([
       supabase.from('content').select('*', { count: 'exact', head: true }),
-      supabase.from('profiles').select('*', { count: 'exact', head: true }),
       supabase.from('content').select('*', { count: 'exact', head: true }).eq('is_premium', true),
       supabase.from('content').select('*', { count: 'exact', head: true }).eq('is_featured', true),
       supabase.from('content').select('*', { count: 'exact', head: true }).eq('is_trending', true),
       supabase.from('tv_channels').select('*', { count: 'exact', head: true }),
       supabase.from('genres').select('*', { count: 'exact', head: true }),
-      supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('subscription_status', 'active'),
+      supabase.rpc('admin_user_stats'),
       supabase.from('content').select('id,title,content_type,is_premium,view_count,created_at').order('created_at', { ascending: false }).limit(8),
     ]);
 
@@ -69,14 +67,14 @@ export default function AdminDashboard() {
 
     setStats({
       totalContent: totalContent || 0,
-      totalUsers: totalUsers || 0,
+      totalUsers: userStats?.total || 0,
       totalViews,
       premiumContent: premiumContent || 0,
       featuredContent: featuredContent || 0,
       trendingContent: trendingContent || 0,
       totalChannels: totalChannels || 0,
       totalGenres: totalGenres || 0,
-      activeSubscriptions: activeSubscriptions || 0,
+      activeSubscriptions: userStats?.subscribed || 0,
     });
     setRecent((contentData as RecentContent[]) || []);
     setLoading(false);
@@ -188,6 +186,7 @@ export default function AdminDashboard() {
               {[
                 { label: 'নতুন কন্টেন্ট যোগ', path: '/admin/content', color: 'bg-blue-500/10 text-blue-400 hover:bg-blue-500/20' },
                 { label: 'চ্যানেল যোগ করুন', path: '/admin/live-tv', color: 'bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20' },
+                { label: 'ক্যাটাগরি যোগ করুন', path: '/admin/categories', color: 'bg-purple-500/10 text-purple-400 hover:bg-purple-500/20' },
                 { label: 'জেনরে ম্যানেজ', path: '/admin/genres', color: 'bg-pink-500/10 text-pink-400 hover:bg-pink-500/20' },
                 { label: 'ব্যবহারকারী দেখুন', path: '/admin/users', color: 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20' },
                 { label: 'সেটিংস পরিবর্তন', path: '/admin/settings', color: 'bg-surface-800 text-surface-300 hover:bg-surface-700' },

@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Outlet, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Outlet, Link, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 
 function ScrollToTop() {
@@ -6,9 +6,13 @@ function ScrollToTop() {
   useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [pathname]);
   return null;
 }
-import { AuthProvider } from './hooks/useAuth';
-import { LanguageProvider } from './hooks/useLanguage';
-import { AdminProvider } from './hooks/useAdmin';
+import { AuthProvider, useAuth } from './hooks/useAuth';
+import { LanguageProvider, useLanguage } from './hooks/useLanguage';
+import { suspendedText } from './lib/account';
+import { AdminProvider, useAdmin } from './hooks/useAdmin';
+import { useSiteSettings } from './hooks/useSiteSettings';
+import MaintenancePage from './pages/MaintenancePage';
+import DeleteAccountPage from './pages/DeleteAccountPage';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import HomePage from './pages/HomePage';
@@ -42,18 +46,50 @@ import AdminArtists from './pages/admin/AdminArtists';
 import AdminDemo from './pages/admin/AdminDemo';
 import AdminLiveTV from './pages/admin/AdminLiveTV';
 import AdminGenres from './pages/admin/AdminGenres';
+import AdminCategories from './pages/admin/AdminCategories';
 import AdminUsers from './pages/admin/AdminUsers';
 import AdminSettings from './pages/admin/AdminSettings';
 import AdminLegalPages from './pages/admin/AdminLegalPages';
 
+/** App stores require these to load at any time. */
+const ALWAYS_OPEN = ['/delete-account', '/privacy'];
+
 function Layout() {
   const { pathname } = useLocation();
+  const { settings } = useSiteSettings();
+  const { isAdmin, loading } = useAdmin();
+  const { language } = useLanguage();
+
+  if (settings.maintenance_mode && !isAdmin && !ALWAYS_OPEN.includes(pathname)) {
+    return loading ? <div className="min-h-screen bg-surface-950" /> : <MaintenancePage />;
+  }
+  return (
+    <>
+      <SiteLayout />
+      {settings.maintenance_mode && isAdmin && (
+        <Link to="/admin/settings?tab=system" className="fixed bottom-[calc(var(--tabbar-h)+1rem)] left-4 z-40 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-2xl hover:bg-brand-600">
+          {language === 'bn' ? 'মেইনটেনেন্স মোড চালু, শুধু অ্যাডমিনরা সাইট দেখছেন' : 'Maintenance mode is on. Only admins see the site.'}
+        </Link>
+      )}
+    </>
+  );
+}
+
+function SiteLayout() {
+  const { pathname } = useLocation();
+  const { suspended } = useAuth();
+  const { language } = useLanguage();
   // The player starts at the top of the watch page, so it needs to clear the fixed navbar
   const clearNavbar = pathname.startsWith('/watch/');
 
   return (
     <div className="min-h-screen bg-surface-950 pb-[var(--tabbar-h)]">
       <Navbar />
+      {suspended && (
+        <p role="alert" className="fixed inset-x-4 bottom-[calc(var(--tabbar-h)+1rem)] z-50 mx-auto max-w-lg rounded-lg border border-surface-700 bg-surface-900 p-4 text-center font-medium text-surface-50 shadow-2xl">
+          {suspendedText(language === 'bn')}
+        </p>
+      )}
       <main className={clearNavbar ? 'pt-nav' : undefined}>
         <Outlet />
       </main>
@@ -96,6 +132,7 @@ function App() {
                 <Route path="/watch/:slug/:episodeSlug" element={<WatchPage />} />
                 <Route path="/terms" element={<TermsPage />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/delete-account" element={<DeleteAccountPage />} />
                 <Route path="/cookies" element={<CookiesPage />} />
                 <Route path="/content-guide" element={<ContentGuidePage />} />
               </Route>
@@ -107,6 +144,7 @@ function App() {
                 <Route path="demo" element={<AdminDemo />} />
                 <Route path="live-tv" element={<AdminLiveTV />} />
                 <Route path="genres" element={<AdminGenres />} />
+                <Route path="categories" element={<AdminCategories />} />
                 <Route path="users" element={<AdminUsers />} />
                 <Route path="legal" element={<AdminLegalPages />} />
                 <Route path="settings" element={<AdminSettings />} />

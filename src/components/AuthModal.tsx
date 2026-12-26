@@ -3,6 +3,8 @@ import { X, Loader2, AlertCircle, Eye, EyeOff, CheckCircle } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { supabase } from '../lib/supabase';
+import { suspendedText } from '../lib/account';
+import { useSiteSettings } from '../hooks/useSiteSettings';
 
 interface AuthModalProps {
   open: boolean;
@@ -29,6 +31,7 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const { signIn, signUp } = useAuth();
+  const { settings } = useSiteSettings();
   const { language } = useLanguage();
   const isBangla = language === 'bn';
 
@@ -66,6 +69,7 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
         if (error) throw error;
         onClose();
       } else {
+        if (!settings.allow_signup) throw new Error(isBangla ? 'নতুন অ্যাকাউন্ট খোলা এখন বন্ধ আছে।' : 'New accounts are closed for now.');
         const authEmail = getAuthEmail();
         if (!authEmail || password.length < 6) throw new Error(isBangla ? 'সমস্ত তথ্য সঠিকভাবে পূরণ করুন।' : 'Please fill all fields correctly.');
         const { error } = await signUp(authEmail, password, fullName, signupMethod === 'phone' ? phone : undefined);
@@ -75,7 +79,8 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'An error occurred';
-      setError(msg.includes('Invalid login') ? (isBangla ? 'ইমেইল বা পাসওয়ার্ড ভুল।' : 'Incorrect email or password.') : msg);
+      if ((err as { code?: string }).code === 'user_banned') setError(suspendedText(isBangla));
+      else setError(msg.includes('Invalid login') ? (isBangla ? 'ইমেইল বা পাসওয়ার্ড ভুল।' : 'Incorrect email or password.') : msg);
     } finally {
       setLoading(false);
     }
@@ -210,12 +215,16 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
 
           {mode === 'signin' && (
             <div className="flex flex-wrap justify-between gap-x-4 gap-y-2 text-surface-300">
-              <p>
-                {isBangla ? 'অ্যাকাউন্ট নেই?' : 'No account?'}{' '}
-                <button type="button" onClick={() => switchMode('signup')} className={textLink}>
-                  {isBangla ? 'তৈরি করুন' : 'Create one'}
-                </button>
-              </p>
+              {settings.allow_signup ? (
+                <p>
+                  {isBangla ? 'অ্যাকাউন্ট নেই?' : 'No account?'}{' '}
+                  <button type="button" onClick={() => switchMode('signup')} className={textLink}>
+                    {isBangla ? 'তৈরি করুন' : 'Create one'}
+                  </button>
+                </p>
+              ) : (
+                <p>{isBangla ? 'নতুন অ্যাকাউন্ট খোলা এখন বন্ধ আছে।' : 'New accounts are closed for now.'}</p>
+              )}
               <button type="button" onClick={() => switchMode('forgot')} className={textLink}>
                 {isBangla ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot password?'}
               </button>

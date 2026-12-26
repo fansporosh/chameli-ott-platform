@@ -4,10 +4,11 @@ import {
   ChevronLeft, ChevronRight, Drama, ListVideo
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import type { Content, Genre } from '../../types/database';
+import type { Content, ContentCategory, Genre } from '../../types/database';
 import ImageInput from '../../components/ImageInput';
 import CreditsManager from './CreditsManager';
 import EpisodeManager from './EpisodeManager';
+import { ErrorNote } from './AdminModal';
 
 const TYPES = [
   { value: 'movie', label: 'মুভি' },
@@ -52,17 +53,53 @@ export default function AdminContent() {
   const [showModal, setShowModal] = useState(false);
   const [editItem, setEditItem] = useState<Partial<Content>>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [categories, setCategories] = useState<ContentCategory[]>([]);
+  // Categories ticked in the form; null until the ones already saved are known
+  const [pickedCategories, setPickedCategories] = useState<string[] | null>(null);
   const [creditsFor, setCreditsFor] = useState<Content | null>(null);
   const [episodesFor, setEpisodesFor] = useState<Content | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.from('genres').select('*').order('name').then(({ data }) => setGenres((data as Genre[]) || []));
+    supabase.from('content_categories').select('*').order('sort_order').then(({ data }) => setCategories((data as ContentCategory[]) || []));
   }, []);
 
   useEffect(() => {
     fetchItems();
   }, [page, typeFilter, premiumFilter]);
+
+  const editId = editItem.id;
+  useEffect(() => {
+    setPickedCategories(null);
+    if (!showModal) return;
+    if (!editId) { setPickedCategories([]); return; }
+    let cancelled = false;
+    supabase.from('content_category_mapping').select('category_id').eq('content_id', editId).then(({ data }) => {
+      if (!cancelled && data) setPickedCategories(data.map((row) => row.category_id));
+    });
+    return () => { cancelled = true; };
+  }, [showModal, editId]);
+
+  /** Makes the saved category links match the form. Resolves with an error message, or null. */
+  const saveCategories = async (contentId: string): Promise<string | null> => {
+    if (!pickedCategories) return null;
+    const { data, error } = await supabase.from('content_category_mapping').select('category_id').eq('content_id', contentId);
+    if (error) return error.message;
+    const saved = data.map((row) => row.category_id as string);
+    const added = pickedCategories.filter((id) => !saved.includes(id));
+    const removed = saved.filter((id) => !pickedCategories.includes(id));
+    if (added.length > 0) {
+      const { error } = await supabase.from('content_category_mapping').insert(added.map((id) => ({ content_id: contentId, category_id: id })));
+      if (error) return error.message;
+    }
+    if (removed.length > 0) {
+      const { error } = await supabase.from('content_category_mapping').delete().eq('content_id', contentId).in('category_id', removed);
+      if (error) return error.message;
+    }
+    return null;
+  };
 
   const fetchItems = async () => {
     setLoading(true);
@@ -85,13 +122,14 @@ export default function AdminContent() {
 
   const openAdd = () => { setEditItem({ ...EMPTY }); setShowModal(true); };
   const openEdit = (item: Content) => { setEditItem({ ...item }); setShowModal(true); };
-  const closeModal = () => { setShowModal(false); setEditItem(EMPTY); };
+  const closeModal = () => { setShowModal(false); setEditItem(EMPTY); setSaveError(null); };
 
   const set = (key: keyof Content, val: any) => setEditItem((s) => ({ ...s, [key]: val }));
 
   const handleSave = async () => {
     if (!editItem.title) return;
     setSaving(true);
+    setSaveError(null);
     const { genres: _g, ...rest } = editItem as any;
     const payload = {
       ...rest,
@@ -101,14 +139,26 @@ export default function AdminContent() {
       imdb_rating: rest.imdb_rating ? +rest.imdb_rating : null,
       genre_id: rest.genre_id || null,
     };
-    let err;
-    if (rest.id) {
-      ({ error: err } = await supabase.from('content').update(payload).eq('id', rest.id));
-    } else {
-      ({ error: err } = await supabase.from('content').insert(payload));
+    const { data: saved, error: err } = rest.id
+      ? await supabase.from('content').update(payload).eq('id', rest.id).select('id')
+      : await supabase.from('content').insert(payload).select('id');
+    // Row level security hides rows instead of failing, so no row means no permission
+    const contentId = saved?.[0]?.id as string | undefined;
+    if (err || !contentId) {
+      setSaving(false);
+      setSaveError(err?.code === '23505' ? 'এই স্লাগে আরেকটি কন্টেন্ট আছে। স্লাগ বদলে দিন।'
+        : `সেভ করা যায়নি: ${err?.message ?? 'অনুমতি নেই, আবার লগইন করুন'}`);
+      return;
     }
-    if (err) console.error('Save error:', err.message);
+    const categoryError = await saveCategories(contentId);
     setSaving(false);
+    if (categoryError) {
+      // The title is saved, so saving again must update it instead of adding a second one
+      setEditItem((item) => ({ ...item, id: contentId }));
+      setSaveError(`কন্টেন্ট সেভ হয়েছে, কিন্তু ক্যাটাগরি সেভ হয়নি: ${categoryError}`);
+      fetchItems();
+      return;
+    }
     closeModal();
     fetchItems();
   };
@@ -327,6 +377,25 @@ export default function AdminContent() {
                   </select>
                 </div>
 
+                {categories.length > 0 && (
+                  <fieldset className="col-span-2" disabled={!pickedCategories}>
+                    <legend className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">ক্যাটাগরি</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {categories.map((category) => {
+                        const picked = !!pickedCategories?.includes(category.id);
+                        return (
+                          <button key={category.id} type="button" aria-pressed={picked}
+                            onClick={() => setPickedCategories((ids) => picked ? ids!.filter((id) => id !== category.id) : [...ids!, category.id])}
+                            className={`px-3 py-1.5 rounded-lg text-sm border transition-colors ${picked ? 'border-brand-500 bg-brand-500/15 text-brand-400' : 'border-surface-700 bg-surface-800 text-surface-300 hover:text-white'}`}>
+                            {category.name_bn}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-1.5 text-xs text-surface-500">মুভি, নাটক, সিরিজের মতো ক্যাটাগরিতে ধরন অনুযায়ী এমনিতেই যোগ হয়। বাকিগুলো এখানে বেছে দিন।</p>
+                  </fieldset>
+                )}
+
                 <div>
                   <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">মুক্তির বছর</label>
                   <input type="number" min={1900} max={2099}
@@ -423,6 +492,7 @@ export default function AdminContent() {
               </div>
             </div>
 
+            {saveError && <div className="px-6 pb-4"><ErrorNote>{saveError}</ErrorNote></div>}
             <div className="flex justify-end gap-3 px-6 py-4 border-t border-surface-800">
               <button onClick={closeModal}
                 className="px-4 py-2 text-sm text-surface-400 hover:text-white rounded-xl hover:bg-surface-800 transition-colors">

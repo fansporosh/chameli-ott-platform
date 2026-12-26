@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
 import type { Content } from '../types/database';
 import JasmineMark from '../components/JasmineMark';
+import ChannelLogo from '../components/ChannelLogo';
 import HeroSection from '../components/HeroSection';
 import ContentRow, { SectionHeader, ROW_SCROLLER } from '../components/ContentRow';
 import { CATEGORY_ITEMS } from '../lib/navigation';
@@ -14,6 +15,44 @@ const PLAN_BENEFITS = [
   { bn: 'মোবাইল, ট্যাবলেট, টিভি ও কম্পিউটারে দেখুন', en: 'Watch on mobile, tablet, TV and computer' },
   { bn: 'শুধুমাত্র চামেলিতে অরিজিনাল সিরিজ', en: 'Original series only on Chameli' },
 ];
+
+// Kept outside the component: ContentRow loads again whenever its loader is a new function
+const loadTrending = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('is_trending', true).order('view_count', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadMovies = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'movie').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadSeries = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'series').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadShorts = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'short').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadNatok = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'natok').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadTelefilms = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'telefilm').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadMusic = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'music').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadSports = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'sports').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
+const loadRecent = async (): Promise<Content[]> => {
+  const { data } = await supabase.from('content').select('*, genres(*)').order('created_at', { ascending: false }).limit(12);
+  return (data as Content[]) || [];
+};
 
 export default function HomePage() {
   const { language, t } = useLanguage();
@@ -29,51 +68,6 @@ export default function HomePage() {
       .limit(10)
       .then(({ data }) => { if (data) setTopContent(data as Content[]); });
   }, []);
-
-  const load = (type?: string, genre?: string) => async (): Promise<Content[]> => {
-    let q = supabase.from('content').select('*, genres(*)');
-    if (type) q = q.eq('content_type', type);
-    if (genre) q = (q as ReturnType<typeof supabase.from>).eq('genres.slug', genre);
-    const { data } = await q.order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-
-  const loadTrending = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('is_trending', true).order('view_count', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadMovies = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'movie').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadSeries = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'series').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadShorts = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'short').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadNatok = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'natok').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadTelefilms = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'telefilm').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadMusic = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'music').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadSports = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'sports').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
-  const loadRecent = async (): Promise<Content[]> => {
-    const { data } = await supabase.from('content').select('*, genres(*)').order('created_at', { ascending: false }).limit(12);
-    return (data as Content[]) || [];
-  };
 
   return (
     <div className="min-h-screen">
@@ -217,11 +211,7 @@ function LiveTVPreview({ isBangla }: { isBangla: boolean }) {
       <div className={ROW_SCROLLER}>
         {channels.map((ch) => (
           <Link key={ch.id} to="/live-tv" className="group w-28 flex-shrink-0 sm:w-36">
-            <span className="flex aspect-square items-center justify-center rounded-full bg-surface-900 p-6 ring-1 ring-surface-800 transition-shadow group-hover:ring-2 group-hover:ring-brand-500 sm:p-8">
-              {ch.logo_url
-                ? <img src={ch.logo_url} alt="" loading="lazy" className="h-full w-full object-contain" />
-                : <Radio className="h-8 w-8 text-surface-500" />}
-            </span>
+            <ChannelLogo channel={ch} className="aspect-square w-full ring-1 ring-surface-800 transition-shadow group-hover:ring-2 group-hover:ring-brand-500" />
             <span className="mt-2.5 block truncate text-center text-sm font-medium text-surface-200 group-hover:text-surface-50">
               {isBangla ? ch.name_bn || ch.name : ch.name}
             </span>

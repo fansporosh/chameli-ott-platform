@@ -1,14 +1,20 @@
-import { useState, useEffect, createContext, useContext, type ReactNode } from 'react';
+import { useState, useEffect, useCallback, createContext, useContext, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
+import { dropLocalSession } from '../lib/account';
+import { reportDevice, type DeviceAnswer } from '../lib/devices';
 import type { User, Session } from '@supabase/supabase-js';
 
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  /** True after an admin suspended the account while it was signed in here. */
+  suspended: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, fullName?: string, phone?: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
+  /** Reports this device, and signs out if the account has been suspended. */
+  reportPresence: (watching: boolean | null) => Promise<DeviceAnswer>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -17,6 +23,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [suspended, setSuspended] = useState(false);
+  const userId = user?.id;
 
   useEffect(() => {
     let mounted = true;
@@ -76,8 +84,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
   };
 
+  const reportPresence = useCallback(async (watching: boolean | null) => {
+    const answer = await reportDevice(watching);
+    if (answer !== 'suspended') return answer;
+    setSuspended(true);
+    await dropLocalSession();
+    return answer;
+  }, []);
+
+  useEffect(() => {
+    if (!userId) return;
+    setSuspended(false);
+    reportPresence(null);
+  }, [userId, reportPresence]);
+
   return (
-    <AuthContext.Provider value={{ user, session, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, suspended, signIn, signUp, signOut, reportPresence }}>
       {children}
     </AuthContext.Provider>
   );

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import type Hls from 'hls.js';
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, RotateCw, Settings, PictureInPicture } from 'lucide-react';
 import { useLanguage } from '../hooks/useLanguage';
+import { useWatchReport } from '../hooks/useWatchReport';
 
 interface VideoPlayerProps {
   src?: string;
@@ -17,12 +18,16 @@ interface VideoPlayerProps {
   live?: boolean;
 }
 
-type PlayerError = 'load' | 'unsupported' | 'channel';
+type PlayerError = 'load' | 'unsupported' | 'channel' | 'devices';
 
 const ERROR_TEXT: Record<PlayerError, { bn: string; en: string }> = {
   load: { bn: 'ভিডিওটি চালানো যাচ্ছে না', en: 'This video could not be played' },
   unsupported: { bn: 'এই ব্রাউজারে লাইভ চ্যানেল চলে না', en: 'This browser cannot play live streams' },
   channel: { bn: 'চ্যানেলটি এখন পাওয়া যাচ্ছে না', en: 'This channel is not available right now' },
+  devices: {
+    bn: 'এই অ্যাকাউন্টে এখন অন্য ডিভাইসে ভিডিও চলছে। সেখানে বন্ধ করে আবার চেষ্টা করুন।',
+    en: 'This account is already playing on other devices. Stop one of them and try again.',
+  },
 };
 
 const CONTROL = 'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/15 transition-colors';
@@ -51,21 +56,50 @@ function toGoogleDriveEmbed(url: string) {
 export default function VideoPlayer(props: VideoPlayerProps) {
   const { src = DEFAULT_SRC, title, onStart } = props;
   if (isGoogleDriveUrl(src)) {
+    return <DrivePlayer src={src} title={title} onStart={onStart} />;
+  }
+  return <NativePlayer {...props} src={src} />;
+}
+
+function DrivePlayer({ src, title, onStart }: { src: string; title: string; onStart?: () => void }) {
+  // The embed does not say whether it is playing, so an open player counts as watching
+  const [blocked, setBlocked] = useState(false);
+  useWatchReport(!blocked, () => setBlocked(true));
+  if (blocked) {
     return (
       <div className="relative w-full aspect-video bg-black overflow-hidden">
-        <iframe
-          src={toGoogleDriveEmbed(src)}
-          className="w-full h-full"
-          allow="autoplay; fullscreen"
-          allowFullScreen
-          frameBorder="0"
-          title={title}
-          onLoad={onStart}
-        />
+        <PlayerNotice error="devices" onRetry={() => setBlocked(false)} />
       </div>
     );
   }
-  return <NativePlayer {...props} src={src} />;
+  return (
+    <div className="relative w-full aspect-video bg-black overflow-hidden">
+      <iframe
+        src={toGoogleDriveEmbed(src)}
+        className="w-full h-full"
+        allow="autoplay; fullscreen"
+        allowFullScreen
+        frameBorder="0"
+        title={title}
+        onLoad={onStart}
+      />
+    </div>
+  );
+}
+
+function PlayerNotice({ error, onRetry }: { error: PlayerError; onRetry: () => void }) {
+  const { language } = useLanguage();
+  const isBangla = language === 'bn';
+  return (
+    <div role="alert" className="absolute inset-0 z-10 flex items-center justify-center bg-black/85 px-4 text-center">
+      <div>
+        <p className="mb-4 text-lg font-medium text-white">{ERROR_TEXT[error][isBangla ? 'bn' : 'en']}</p>
+        <button type="button" onClick={onRetry} className="btn-primary !px-5 !py-2.5">
+          {isBangla ? 'আবার চেষ্টা করুন' : 'Try again'}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function NativePlayer({
@@ -97,6 +131,11 @@ function NativePlayer({
   const [fullscreen, setFullscreen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<PlayerError | null>(null);
+  useWatchReport(playing, () => {
+    videoRef.current?.pause();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    setError('devices');
+  });
   const [showSettings, setShowSettings] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
@@ -439,14 +478,15 @@ function NativePlayer({
       )}
 
       {error && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/85 px-4 text-center">
-          <div>
-            <p className="mb-4 text-lg font-medium text-white">{ERROR_TEXT[error][isBangla ? 'bn' : 'en']}</p>
-            <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="btn-primary !px-5 !py-2.5">
-              {isBangla ? 'আবার চেষ্টা করুন' : 'Try again'}
-            </button>
-          </div>
-        </div>
+        <PlayerNotice
+          error={error}
+          // Nothing is wrong with the video itself here, so keep its position
+          onRetry={() => {
+            if (error !== 'devices') return setReloadKey((k) => k + 1);
+            setError(null);
+            videoRef.current?.play().catch(() => {});
+          }}
+        />
       )}
 
       {/* Controls */}

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate, Navigate } from 'react-router-dom';
-import { LayoutDashboard, Film, Radio, Tag, Users, Settings, LogOut, Menu, X, Shield, ExternalLink, FileText, Sparkles, Drama } from 'lucide-react';
+import { LayoutDashboard, Film, Radio, Tag, Users, Settings, LogOut, Menu, X, LayoutGrid, ExternalLink, FileText, Sparkles, Drama } from 'lucide-react';
 import { useAdmin } from '../../hooks/useAdmin';
+import Logo from '../../components/Logo';
 
 const NAV = [
   { path: '/admin/dashboard', icon: LayoutDashboard, label: 'ড্যাশবোর্ড' },
@@ -9,6 +10,7 @@ const NAV = [
   { path: '/admin/artists', icon: Drama, label: 'শিল্পী' },
   { path: '/admin/demo', icon: Sparkles, label: 'ডেমো কন্টেন্ট' },
   { path: '/admin/live-tv', icon: Radio, label: 'লাইভ টিভি' },
+  { path: '/admin/categories', icon: LayoutGrid, label: 'ক্যাটাগরি' },
   { path: '/admin/genres', icon: Tag, label: 'জেনরে' },
   { path: '/admin/users', icon: Users, label: 'ব্যবহারকারী' },
   { path: '/admin/legal', icon: FileText, label: 'আইনি পেজ' },
@@ -16,13 +18,14 @@ const NAV = [
 ];
 
 export default function AdminLayout() {
-  const { isAdmin, session, logout } = useAdmin();
+  const { isAdmin, loading, email, logout } = useAdmin();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  if (loading) return <div className="min-h-screen bg-surface-950" />;
   if (!isAdmin) return <Navigate to="/admin" replace />;
 
-  const handleLogout = () => { logout(); navigate('/admin', { replace: true }); };
+  const handleLogout = async () => { await logout(); navigate('/admin', { replace: true }); };
 
   return (
     <div className="min-h-screen bg-surface-950 flex">
@@ -31,13 +34,11 @@ export default function AdminLayout() {
       )}
 
       {/* Sidebar */}
-      <aside className={`fixed top-0 left-0 h-full w-64 bg-surface-900 border-r border-surface-800 z-50 flex flex-col transition-transform duration-300 lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:static lg:flex`}>
+      <aside className={`fixed top-0 left-0 h-full w-64 bg-surface-900 border-r border-surface-800 z-50 flex flex-col transition-transform duration-300 lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:sticky lg:h-screen lg:flex-shrink-0`}>
         {/* Logo */}
         <div className="flex items-center justify-between px-4 py-4 border-b border-surface-800">
           <div className="flex items-center gap-2.5">
-            <img src="/Screenshot_2026-06-06_at_9.00.08_PM-removebg-preview.png" alt="Chameli"
-              className="h-8 w-auto object-contain"
-              style={{ filter: 'brightness(0) saturate(100%) invert(48%) sepia(83%) saturate(1600%) hue-rotate(346deg) brightness(104%)' }} />
+            <Logo className="h-8" />
             <span className="text-[10px] text-brand-400 font-bold uppercase tracking-widest bg-brand-500/10 px-1.5 py-0.5 rounded">Admin</span>
           </div>
           <button onClick={() => setSidebarOpen(false)} className="lg:hidden text-surface-400 hover:text-white">
@@ -70,7 +71,7 @@ export default function AdminLayout() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold text-white truncate">Super Admin</p>
-              <p className="text-[10px] text-surface-500 truncate">{session?.email}</p>
+              <p className="text-[10px] text-surface-500 truncate">{email}</p>
             </div>
             <button onClick={handleLogout} title="লগআউট" className="text-surface-500 hover:text-red-400 transition-colors flex-shrink-0">
               <LogOut className="w-4 h-4" />

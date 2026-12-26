@@ -1,8 +1,8 @@
 /**
  * Titles belong to a category when they are listed in content_category_mapping.
- * Nothing in the app fills that table yet, so categories that have a direct
- * equivalent also include titles of the matching content type or genre.
- * Categories missing here (originals, dubbed, kids, tv-shows) rely on the mapping alone.
+ * Admins do that in the content form. Categories that have a direct equivalent
+ * also include titles of the matching content type or genre.
+ * Categories missing here rely on the mapping alone.
  */
 const CATEGORY_RULES: Record<string, { types?: string[]; genre?: string }> = {
   'web-series': { types: ['series'] },
@@ -20,6 +20,14 @@ interface CategorizedContent {
   genres?: { slug: string } | null;
   content_category_mapping?: { category_id: string }[];
 }
+
+/**
+ * The categories the site started with. The rules above and the demo content find
+ * them by slug, so the admin panel keeps their slugs and does not delete them.
+ */
+export const BUILT_IN_CATEGORIES = [
+  ...Object.keys(CATEGORY_RULES), 'originals', 'dubbed', 'kids', 'tv-shows',
+];
 
 /** Fields a content query must select for isInCategory to work. */
 export const CATEGORY_FIELDS = 'content_type, genres(slug), content_category_mapping(category_id)';
