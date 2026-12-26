@@ -155,7 +155,7 @@ export default function DeleteAccountPage() {
               href={`mailto:${settings.support_email}?subject=${encodeURIComponent(isBangla ? 'অ্যাকাউন্ট মুছে ফেলার অনুরোধ' : 'Account deletion request')}`}
               className="inline-flex items-center gap-2 break-all font-semibold text-surface-50 underline underline-offset-4 hover:text-brand-400"
             >
-              <Mail className="h-5 w-5 flex-shrink-0" />{settings.support_email}
+              <Mail className="h-5 w-5 flex-shrink-0 text-logo" />{settings.support_email}
             </a>
           </section>
         )}
