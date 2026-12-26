@@ -27,7 +27,7 @@ export default function TelefilmPage() {
       let query = supabase
         .from('content')
         .select('*, genres(*)')
-        .eq('content_type', 'movie')
+        .eq('content_type', 'telefilm')
         .order('release_year', { ascending: false });
 
       if (selectedGenre) {

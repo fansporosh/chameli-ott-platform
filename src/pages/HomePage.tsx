@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Play, Radio } from 'lucide-react';
+import { Check, Radio } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useLanguage } from '../hooks/useLanguage';
 import type { Content } from '../types/database';
@@ -52,6 +52,22 @@ export default function HomePage() {
   };
   const loadShorts = async (): Promise<Content[]> => {
     const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'short').order('created_at', { ascending: false }).limit(12);
+    return (data as Content[]) || [];
+  };
+  const loadNatok = async (): Promise<Content[]> => {
+    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'natok').order('created_at', { ascending: false }).limit(12);
+    return (data as Content[]) || [];
+  };
+  const loadTelefilms = async (): Promise<Content[]> => {
+    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'telefilm').order('created_at', { ascending: false }).limit(12);
+    return (data as Content[]) || [];
+  };
+  const loadMusic = async (): Promise<Content[]> => {
+    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'music').order('created_at', { ascending: false }).limit(12);
+    return (data as Content[]) || [];
+  };
+  const loadSports = async (): Promise<Content[]> => {
+    const { data } = await supabase.from('content').select('*, genres(*)').eq('content_type', 'sports').order('created_at', { ascending: false }).limit(12);
     return (data as Content[]) || [];
   };
   const loadRecent = async (): Promise<Content[]> => {
@@ -123,9 +139,9 @@ export default function HomePage() {
       {/* REELS */}
       <ContentRow title={t('nav.reels')} loadContent={loadShorts} showViewAll viewAllLink="/reels" />
 
-      <NatokRow isBangla={isBangla} />
+      <ContentRow title={isBangla ? 'নাটক' : 'Natok'} loadContent={loadNatok} showViewAll viewAllLink="/natok" />
 
-      <TelefilmRow isBangla={isBangla} />
+      <ContentRow title={isBangla ? 'টেলিফিল্ম' : 'Telefilm'} loadContent={loadTelefilms} showViewAll viewAllLink="/telefilm" />
 
       {/* SERIES */}
       <ContentRow title={t('nav.series')} loadContent={loadSeries} showViewAll viewAllLink="/series" />
@@ -133,9 +149,9 @@ export default function HomePage() {
       {/* SHORT FILMS */}
       <ContentRow title={t('nav.shortFilms')} loadContent={loadShorts} showViewAll viewAllLink="/short-films" />
 
-      <MusicRow isBangla={isBangla} />
+      <ContentRow title={isBangla ? 'গান' : 'Music'} loadContent={loadMusic} showViewAll viewAllLink="/music" />
 
-      <SportsRow isBangla={isBangla} />
+      <ContentRow title={isBangla ? 'স্পোর্টস' : 'Sports'} loadContent={loadSports} showViewAll viewAllLink="/sports" />
 
       {/* RECENTLY ADDED */}
       <ContentRow title={t('content.recentlyAdded')} loadContent={loadRecent} showViewAll viewAllLink="/movies" />
@@ -209,102 +225,6 @@ function LiveTVPreview({ isBangla }: { isBangla: boolean }) {
             <span className="mt-2.5 block truncate text-center text-sm font-medium text-surface-200 group-hover:text-surface-50">
               {isBangla ? ch.name_bn || ch.name : ch.name}
             </span>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function NatokRow({ isBangla }: { isBangla: boolean }) {
-  const [items, setItems] = useState<Content[]>([]);
-  useEffect(() => {
-    supabase.from('content').select('*, genres(*)').order('created_at', { ascending: false }).limit(12)
-      .then(({ data }) => { if (data) setItems(data as Content[]); });
-  }, []);
-  if (items.length === 0) return null;
-  return (
-    <ContentRow
-      title={isBangla ? 'নাটক' : 'Natok'}
-      initialContent={items}
-      showViewAll
-      viewAllLink="/natok"
-    />
-  );
-}
-
-function TelefilmRow({ isBangla }: { isBangla: boolean }) {
-  const [items, setItems] = useState<Content[]>([]);
-  useEffect(() => {
-    supabase.from('content').select('*, genres(*)').eq('content_type', 'movie').order('release_year', { ascending: false }).limit(12)
-      .then(({ data }) => { if (data) setItems(data as Content[]); });
-  }, []);
-  if (items.length === 0) return null;
-  return (
-    <ContentRow
-      title={isBangla ? 'টেলিফিল্ম' : 'Telefilm'}
-      initialContent={items}
-      showViewAll
-      viewAllLink="/telefilm"
-    />
-  );
-}
-
-function MusicRow({ isBangla }: { isBangla: boolean }) {
-  const musicItems = [
-    { id: '1', title: isBangla ? 'আমার সোনার বাংলা' : 'Amar Sonar Bangla', artist: isBangla ? 'রবীন্দ্রনাথ ঠাকুর' : 'Rabindranath Tagore', img: 'https://images.pexels.com/photos/1105666/pexels-photo-1105666.jpeg?auto=compress&cs=tinysrgb&w=400' },
-    { id: '2', title: isBangla ? 'বাংলার মুখ আমি' : "Banglar Mukh Ami", artist: isBangla ? 'জীবনানন্দ দাশ' : 'Jibanananda Das', img: 'https://images.pexels.com/photos/1644616/pexels-photo-1644616.jpeg?auto=compress&cs=tinysrgb&w=400' },
-    { id: '3', title: isBangla ? 'কফি হাউসের সেই আড্ডা' : 'Coffee House', artist: isBangla ? 'মান্না দে' : 'Manna Dey', img: 'https://images.pexels.com/photos/3756042/pexels-photo-3756042.jpeg?auto=compress&cs=tinysrgb&w=400' },
-    { id: '4', title: isBangla ? 'সেই তুমি' : 'Shei Tumi', artist: isBangla ? 'আইয়ুব বাচ্চু' : 'Ayub Bachchu', img: 'https://images.pexels.com/photos/1190297/pexels-photo-1190297.jpeg?auto=compress&cs=tinysrgb&w=400' },
-    { id: '5', title: isBangla ? 'হাসতে দেখো' : 'Haste Dekho', artist: isBangla ? 'জেমস' : 'James', img: 'https://images.pexels.com/photos/3137890/pexels-photo-3137890.jpeg?auto=compress&cs=tinysrgb&w=400' },
-    { id: '6', title: isBangla ? 'ময়নামতির চর' : 'Moynamatir Char', artist: isBangla ? 'ফকির আলমগীর' : 'Fakir Alamgir', img: 'https://images.pexels.com/photos/3165335/pexels-photo-3165335.jpeg?auto=compress&cs=tinysrgb&w=400' },
-  ];
-
-  return (
-    <section className="py-5 sm:py-7">
-      <SectionHeader title={isBangla ? 'গান' : 'Music'} viewAllLink="/music" />
-      <div className={ROW_SCROLLER}>
-        {musicItems.map((track) => (
-          <Link key={track.id} to="/music" className="group w-36 sm:w-44 flex-shrink-0">
-            <span className="relative block aspect-square overflow-hidden rounded-lg bg-surface-900">
-              <img src={track.img} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-              <span className="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-surface-950/80">
-                <Play className="ml-0.5 h-4 w-4 fill-surface-50 text-surface-50" />
-              </span>
-            </span>
-            <span className="mt-2 block truncate text-[0.9375rem] font-semibold text-surface-50">{track.title}</span>
-            <span className="block truncate text-sm text-surface-400">{track.artist}</span>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function SportsRow({ isBangla }: { isBangla: boolean }) {
-  const items = [
-    { id: '1', title: isBangla ? 'বাংলাদেশ vs ভারত হাইলাইটস' : 'Bangladesh vs India Highlights', cat: isBangla ? 'ক্রিকেট' : 'Cricket', img: 'https://images.pexels.com/photos/3621104/pexels-photo-3621104.jpeg?auto=compress&cs=tinysrgb&w=400' },
-    { id: '2', title: isBangla ? 'প্রিমিয়ার লিগ বেস্ট মোমেন্টস' : 'Premier League Best Moments', cat: isBangla ? 'ফুটবল' : 'Football', img: 'https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=400' },
-    { id: '3', title: isBangla ? 'বিশ্বকাপ ক্রিকেট ২০২৩' : 'World Cup Cricket 2023', cat: isBangla ? 'ক্রিকেট' : 'Cricket', img: 'https://images.pexels.com/photos/3621104/pexels-photo-3621104.jpeg?auto=compress&cs=tinysrgb&w=400' },
-    { id: '4', title: isBangla ? 'বিপিএল সেরা মুহূর্ত' : 'BPL Best Moments', cat: isBangla ? 'ক্রিকেট' : 'Cricket', img: 'https://images.pexels.com/photos/1884574/pexels-photo-1884574.jpeg?auto=compress&cs=tinysrgb&w=400' },
-    { id: '5', title: isBangla ? 'ফিফা বিশ্বকাপ হাইলাইটস' : 'FIFA World Cup Highlights', cat: isBangla ? 'ফুটবল' : 'Football', img: 'https://images.pexels.com/photos/47730/the-ball-stadion-football-the-pitch-47730.jpeg?auto=compress&cs=tinysrgb&w=400' },
-    { id: '6', title: isBangla ? 'ব্যাডমিন্টন চ্যাম্পিয়নশিপ' : 'Badminton Championship', cat: isBangla ? 'ব্যাডমিন্টন' : 'Badminton', img: 'https://images.pexels.com/photos/1884574/pexels-photo-1884574.jpeg?auto=compress&cs=tinysrgb&w=400' },
-  ];
-
-  return (
-    <section className="py-5 sm:py-7">
-      <SectionHeader title={isBangla ? 'স্পোর্টস' : 'Sports'} viewAllLink="/sports" />
-      <div className={ROW_SCROLLER}>
-        {items.map((item) => (
-          <Link key={item.id} to="/sports" className="group w-56 sm:w-72 flex-shrink-0">
-            <span className="relative block aspect-video overflow-hidden rounded-lg bg-surface-900">
-              <img src={item.img} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-              <span className="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-surface-950/80">
-                <Play className="ml-0.5 h-4 w-4 fill-surface-50 text-surface-50" />
-              </span>
-            </span>
-            <span className="mt-2 block truncate text-[0.9375rem] font-semibold text-surface-50">{item.title}</span>
-            <span className="block truncate text-sm text-surface-400">{item.cat}</span>
           </Link>
         ))}
       </div>

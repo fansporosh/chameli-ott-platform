@@ -1,4 +1,5 @@
-export type ContentType = 'movie' | 'series' | 'short' | 'documentary';
+export type ContentType = 'movie' | 'series' | 'short' | 'documentary'
+  | 'natok' | 'telefilm' | 'music' | 'sports' | 'reels';
 
 export interface Genre {
   id: string;

@@ -27,7 +27,7 @@ export default function NatokPage() {
       let query = supabase
         .from('content')
         .select('*, genres(*)')
-        .or('content_type.eq.short,content_type.eq.documentary')
+        .eq('content_type', 'natok')
         .order('created_at', { ascending: false });
 
       if (selectedGenre) {

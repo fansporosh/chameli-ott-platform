@@ -17,6 +17,7 @@ export default function SportsPage() {
       const { data } = await supabase
         .from('content')
         .select('*, genres(*)')
+        .eq('content_type', 'sports')
         .order('created_at', { ascending: false })
         .limit(50);
       if (data) setItems(data as Content[]);

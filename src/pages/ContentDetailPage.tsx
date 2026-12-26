@@ -7,6 +7,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import type { Content, Season, Episode, CastMember, Director, ContentWithRelations } from '../types/database';
 import VideoPlayer from '../components/VideoPlayer';
 import ContentCard from '../components/ContentCard';
+import { contentTypeLabel } from '../lib/content';
 
 export default function ContentDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -297,11 +298,9 @@ export default function ContentDetailPage() {
                 </span>
               )}
               <span className="capitalize">
-                {content.content_type === 'movie'
-                  ? (isBangla ? 'মুভি' : 'Movie')
-                  : content.content_type === 'series'
+                {content.content_type === 'series'
                   ? (isBangla ? 'ওয়েব সিরিজ' : 'Web Series')
-                  : content.content_type}
+                  : contentTypeLabel(content.content_type, isBangla)}
               </span>
               {content.release_year && (
                 <span className="flex items-center gap-1">

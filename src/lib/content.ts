@@ -12,6 +12,11 @@ const TYPE_LABELS: Record<string, { bn: string; en: string }> = {
   series: { bn: 'সিরিজ', en: 'Series' },
   short: { bn: 'শর্ট ফিল্ম', en: 'Short film' },
   documentary: { bn: 'ডকুমেন্টারি', en: 'Documentary' },
+  natok: { bn: 'নাটক', en: 'Natok' },
+  telefilm: { bn: 'টেলিফিল্ম', en: 'Telefilm' },
+  music: { bn: 'গান', en: 'Music' },
+  sports: { bn: 'স্পোর্টস', en: 'Sports' },
+  reels: { bn: 'রিলস', en: 'Reels' },
 };
 
 export function contentTypeLabel(type: string, isBangla: boolean): string {

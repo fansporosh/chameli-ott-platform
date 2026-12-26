@@ -37,6 +37,7 @@ import AdminLogin from './pages/admin/AdminLogin';
 import AdminLayout from './pages/admin/AdminLayout';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminContent from './pages/admin/AdminContent';
+import AdminDemo from './pages/admin/AdminDemo';
 import AdminLiveTV from './pages/admin/AdminLiveTV';
 import AdminGenres from './pages/admin/AdminGenres';
 import AdminUsers from './pages/admin/AdminUsers';
@@ -99,6 +100,7 @@ function App() {
               <Route path="/admin/*" element={<AdminLayout />}>
                 <Route path="dashboard" element={<AdminDashboard />} />
                 <Route path="content" element={<AdminContent />} />
+                <Route path="demo" element={<AdminDemo />} />
                 <Route path="live-tv" element={<AdminLiveTV />} />
                 <Route path="genres" element={<AdminGenres />} />
                 <Route path="users" element={<AdminUsers />} />
