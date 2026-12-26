@@ -16,13 +16,14 @@ const NAV = [
 ];
 
 export default function AdminLayout() {
-  const { isAdmin, session, logout } = useAdmin();
+  const { isAdmin, loading, email, logout } = useAdmin();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  if (loading) return <div className="min-h-screen bg-surface-950" />;
   if (!isAdmin) return <Navigate to="/admin" replace />;
 
-  const handleLogout = () => { logout(); navigate('/admin', { replace: true }); };
+  const handleLogout = async () => { await logout(); navigate('/admin', { replace: true }); };
 
   return (
     <div className="min-h-screen bg-surface-950 flex">
@@ -70,7 +71,7 @@ export default function AdminLayout() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold text-white truncate">Super Admin</p>
-              <p className="text-[10px] text-surface-500 truncate">{session?.email}</p>
+              <p className="text-[10px] text-surface-500 truncate">{email}</p>
             </div>
             <button onClick={handleLogout} title="লগআউট" className="text-surface-500 hover:text-red-400 transition-colors flex-shrink-0">
               <LogOut className="w-4 h-4" />
