@@ -2,6 +2,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, X, Loader2, Clock } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { useLanguage } from '../hooks/useLanguage';
+import { contentPath, contentTypeLabel } from '../lib/content';
 import type { Content } from '../types/database';
 
 interface SearchModalProps {
@@ -14,6 +16,8 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
   const [results, setResults] = useState<Content[]>([]);
   const [loading, setLoading] = useState(false);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const { language } = useLanguage();
+  const isBangla = language === 'bn';
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -97,7 +101,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search movies, series, actors..."
+            placeholder={isBangla ? 'মুভি, সিরিজ, নাটক খুঁজুন' : 'Search movies, series, natok'}
             className="flex-1 bg-transparent text-white placeholder-surface-400 outline-none text-lg"
           />
           <button
@@ -115,7 +119,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
               {results.map((item) => (
                 <Link
                   key={item.id}
-                  to={`/${item.content_type === 'series' ? 'series' : 'movie'}/${item.slug}`}
+                  to={contentPath(item)}
                   onClick={() => handleSelect(query)}
                   className="flex items-center gap-3 p-3 rounded-xl hover:bg-surface-800/50 transition-colors"
                 >
@@ -130,13 +134,14 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <h4 className="font-medium text-white truncate">{item.title}</h4>
-                    <p className="text-xs text-surface-400 capitalize">
-                      {item.content_type} {item.release_year && `• ${item.release_year}`}
+                    <p className="flex gap-2.5 text-sm text-surface-400">
+                      <span>{contentTypeLabel(item.content_type, isBangla)}</span>
+                      {item.release_year && <span>{item.release_year}</span>}
                     </p>
                   </div>
                   {item.is_premium && (
                     <span className="px-2 py-1 text-xs font-medium bg-brand-500/20 text-brand-400 rounded">
-                      Premium
+                      {isBangla ? 'প্রিমিয়াম' : 'Premium'}
                     </span>
                   )}
                 </Link>
@@ -146,7 +151,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
 
           {query && !loading && results.length === 0 && (
             <div className="p-8 text-center text-surface-400">
-              No results found for "{query}"
+              {isBangla ? `“${query}” নামে কিছু পাওয়া যায়নি` : `No results found for “${query}”`}
             </div>
           )}
 
@@ -154,7 +159,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
             <div className="p-4">
               <h3 className="flex items-center gap-2 text-sm font-medium text-surface-400 mb-3">
                 <Clock className="w-4 h-4" />
-                Recent Searches
+                {isBangla ? 'সাম্প্রতিক সার্চ' : 'Recent searches'}
               </h3>
               <div className="flex flex-wrap gap-2">
                 {recentSearches.map((term, idx) => (

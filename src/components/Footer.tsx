@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Radio, Facebook, Instagram, Youtube, Twitter, Mail, Phone, MessageCircle } from 'lucide-react';
+import Logo from './Logo';
 import { useLanguage } from '../hooks/useLanguage';
 
 function getSettings() {
@@ -27,15 +28,13 @@ export default function Footer() {
   const supportPhone = cfg.supportPhone || '01608209669';
 
   return (
-    <footer className="bg-surface-900/50 border-t border-surface-800">
+    <footer className="bg-surface-900">
       <div className="w-full px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
           {/* Brand */}
           <div className="col-span-2 md:col-span-1">
             <Link to="/" className="flex items-center gap-2.5 mb-4">
-              <img src="/Screenshot_2026-06-06_at_9.00.08_PM-removebg-preview.png" alt="Chameli"
-                className="h-8 w-auto object-contain"
-                style={{ filter: 'brightness(0) saturate(100%) invert(48%) sepia(83%) saturate(1600%) hue-rotate(346deg) brightness(104%)' }} />
+              <Logo />
             </Link>
             <p className="text-surface-400 text-sm mb-4">
               {isBangla ? 'বাংলা এন্টারটেইনমেন্টের আল্টিমেট গন্তব্য।' : 'The ultimate streaming destination for Bangla entertainment.'}
@@ -59,7 +58,7 @@ export default function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h4 className="font-semibold text-white mb-4 text-sm uppercase tracking-wider">{isBangla ? 'দ্রুত লিংক' : 'Quick Links'}</h4>
+            <h4 className="font-semibold text-white mb-4 text-base">{isBangla ? 'দ্রুত লিংক' : 'Quick Links'}</h4>
             <ul className="space-y-2.5">
               {[
                 { to: '/movies', bn: 'মুভি', en: 'Movies' },
@@ -81,7 +80,7 @@ export default function Footer() {
 
           {/* Content */}
           <div>
-            <h4 className="font-semibold text-white mb-4 text-sm uppercase tracking-wider">{isBangla ? 'কন্টেন্ট' : 'Content'}</h4>
+            <h4 className="font-semibold text-white mb-4 text-base">{isBangla ? 'কন্টেন্ট' : 'Content'}</h4>
             <ul className="space-y-2.5">
               {[
                 { to: '/reels', bn: 'রিলস', en: 'Reels' },
@@ -101,7 +100,7 @@ export default function Footer() {
 
           {/* Support */}
           <div>
-            <h4 className="font-semibold text-white mb-4 text-sm uppercase tracking-wider">{isBangla ? 'সাপোর্ট' : 'Support'}</h4>
+            <h4 className="font-semibold text-white mb-4 text-base">{isBangla ? 'সাপোর্ট' : 'Support'}</h4>
             <ul className="space-y-2.5">
               <li>
                 <a href={`tel:${supportPhone}`} className="flex items-center gap-1.5 text-surface-400 hover:text-white transition-colors text-sm">
@@ -123,7 +122,7 @@ export default function Footer() {
 
           {/* Legal */}
           <div>
-            <h4 className="font-semibold text-white mb-4 text-sm uppercase tracking-wider">{isBangla ? 'আইনি' : 'Legal'}</h4>
+            <h4 className="font-semibold text-white mb-4 text-base">{isBangla ? 'আইনি' : 'Legal'}</h4>
             <ul className="space-y-2.5">
               {[
                 { to: '/terms', bn: 'শর্তাবলী', en: 'Terms of Service' },
