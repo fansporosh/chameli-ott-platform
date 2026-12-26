@@ -1,13 +1,20 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Heart, Trash2 } from 'lucide-react';
+import { Bookmark, X } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useLanguage } from '../hooks/useLanguage';
 import { supabase } from '../lib/supabase';
 import type { WatchlistItem } from '../types/database';
 import ContentCard from '../components/ContentCard';
+import EmptyState from '../components/EmptyState';
+import { LISTING_GRID, PageHeader } from '../components/ListingPage';
+import SignInPrompt from '../components/SignInPrompt';
+import { formatNumber, contentTitle } from '../lib/content';
 
 export default function WatchlistPage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
+  const { t, language } = useLanguage();
+  const isBangla = language === 'bn';
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -33,69 +40,51 @@ export default function WatchlistPage() {
     setWatchlist(watchlist.filter((item) => item.id !== id));
   };
 
-  if (!user) {
+  if (!authLoading && !user) {
     return (
-      <div className="min-h-screen pt-24 pb-16 flex items-center justify-center">
-        <div className="text-center">
-          <Heart className="w-12 h-12 text-surface-600 mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-white mb-2">Sign in to view your watchlist</h2>
-          <p className="text-surface-400 mb-6">Keep track of everything you want to watch</p>
-          <Link to="/" className="btn-primary">
-            Sign In
-          </Link>
-        </div>
-      </div>
+      <SignInPrompt
+        title={isBangla ? 'ওয়াচলিস্ট দেখতে সাইন ইন করুন' : 'Sign in to see your watchlist'}
+        text={isBangla ? 'যা যা দেখতে চান, সব এক জায়গায় রাখুন' : 'Keep everything you want to watch in one place'}
+      />
     );
   }
 
-  return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
-            <Heart className="w-8 h-8 text-brand-500" />
-            My Watchlist
-          </h1>
-          <p className="text-surface-400">
-            {watchlist.length} {watchlist.length === 1 ? 'item' : 'items'} saved
-          </p>
-        </div>
+  const count = isBangla
+    ? `${formatNumber(watchlist.length, true)}টি কন্টেন্ট সেভ করা আছে`
+    : `${watchlist.length} ${watchlist.length === 1 ? 'title' : 'titles'} saved`;
 
-        {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {[...Array(10)].map((_, i) => (
-              <div key={i} className="space-y-2">
-                <div className="aspect-video skeleton rounded-xl" />
-                <div className="h-4 skeleton rounded" />
-              </div>
-            ))}
-          </div>
-        ) : watchlist.length === 0 ? (
-          <div className="text-center py-16">
-            <Heart className="w-12 h-12 text-surface-600 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-white mb-2">Your watchlist is empty</h3>
-            <p className="text-surface-400 mb-6">Start adding content you want to watch later</p>
-            <Link to="/" className="btn-primary">
-              Browse Content
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {watchlist.map((item) => (
-              <div key={item.id} className="relative group">
-                <ContentCard content={item.content} />
-                <button
-                  onClick={() => removeFromWatchlist(item.id)}
-                  className="absolute top-2 right-2 p-2 rounded-full bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/80"
-                >
-                  <Trash2 className="w-4 h-4 text-white" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+  return (
+    <div className="min-h-screen px-4 pb-16 pt-24 sm:px-6 lg:px-8">
+      <PageHeader title={t('nav.watchlist')} intro={watchlist.length > 0 ? count : ''} />
+      {loading ? (
+        <div className={LISTING_GRID} aria-hidden="true">
+          {[...Array(10)].map((_, i) => <div key={i} className="skeleton aspect-video" />)}
+        </div>
+      ) : watchlist.length === 0 ? (
+        <EmptyState
+          icon={Bookmark}
+          title={isBangla ? 'আপনার ওয়াচলিস্ট খালি' : 'Your watchlist is empty'}
+          text={isBangla ? 'পরে দেখতে চান এমন কন্টেন্ট এখানে যোগ করুন' : 'Add titles you want to watch later'}
+        >
+          <Link to="/" className="btn-primary">{isBangla ? 'কন্টেন্ট দেখুন' : 'Browse titles'}</Link>
+        </EmptyState>
+      ) : (
+        <div className={LISTING_GRID}>
+          {watchlist.map((item) => (
+            <div key={item.id} className="relative min-w-0">
+              <ContentCard content={item.content} />
+              <button
+                type="button"
+                onClick={() => removeFromWatchlist(item.id)}
+                aria-label={isBangla ? `${contentTitle(item.content, isBangla)} ওয়াচলিস্ট থেকে সরান` : `Remove ${contentTitle(item.content, isBangla)} from watchlist`}
+                className="absolute right-1.5 top-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-surface-950/80 text-surface-50 transition-colors hover:bg-brand-500"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

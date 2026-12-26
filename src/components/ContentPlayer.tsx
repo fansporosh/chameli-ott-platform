@@ -21,6 +21,8 @@ interface ContentPlayerProps {
   content: Content;
   episode?: Episode | null;
   title: string;
+  /** Called once, when playback first starts. Never called while the title is locked. */
+  onStart?: () => void;
 }
 
 /**
@@ -28,7 +30,7 @@ interface ContentPlayerProps {
  * database shows only to active subscribers, so the lock does not depend on
  * this component.
  */
-export default function ContentPlayer({ content, episode, title }: ContentPlayerProps) {
+export default function ContentPlayer({ content, episode, title, onStart }: ContentPlayerProps) {
   const { user, loading: authLoading } = useAuth();
   const { language } = useLanguage();
   const isBangla = language === 'bn';
@@ -98,7 +100,7 @@ export default function ContentPlayer({ content, episode, title }: ContentPlayer
       isPremium && premium.status === 'ready'
         ? premium.src
         : episode?.video_url || content.video_url || DEMO_VIDEO;
-    return <VideoPlayer key={src} src={src} poster={poster} title={title} autoPlay />;
+    return <VideoPlayer key={src} src={src} poster={poster} title={title} onStart={onStart} autoPlay />;
   }
 
   return (

@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import {
   Plus, Edit2, Trash2, Search, X, Save, Star, TrendingUp, Zap,
-  ChevronLeft, ChevronRight
+  ChevronLeft, ChevronRight, Drama, ListVideo
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import type { Content, Genre } from '../../types/database';
 import ImageInput from '../../components/ImageInput';
+import CreditsManager from './CreditsManager';
+import EpisodeManager from './EpisodeManager';
 
 const TYPES = [
   { value: 'movie', label: 'মুভি' },
@@ -50,6 +52,8 @@ export default function AdminContent() {
   const [showModal, setShowModal] = useState(false);
   const [editItem, setEditItem] = useState<Partial<Content>>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [creditsFor, setCreditsFor] = useState<Content | null>(null);
+  const [episodesFor, setEpisodesFor] = useState<Content | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
   useEffect(() => {
@@ -74,7 +78,7 @@ export default function AdminContent() {
   };
 
   const filtered = items.filter((item) =>
-    !search || item.title.toLowerCase().includes(search.toLowerCase())
+    !search || [item.title, item.title_en].some((title) => title?.toLowerCase().includes(search.toLowerCase()))
   );
 
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
@@ -230,6 +234,18 @@ export default function AdminContent() {
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1">
+                      <button onClick={() => setCreditsFor(item)} title="শিল্পী ও কলাকুশলী"
+                        className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium text-brand-400 hover:text-white hover:bg-surface-700 transition-colors">
+                        <Drama className="w-4 h-4" />
+                        শিল্পী
+                      </button>
+                      {item.content_type === 'series' && (
+                        <button onClick={() => setEpisodesFor(item)} title="পর্বসমূহ"
+                          className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium text-brand-400 hover:text-white hover:bg-surface-700 transition-colors">
+                          <ListVideo className="w-4 h-4" />
+                          পর্ব
+                        </button>
+                      )}
                       <button onClick={() => openEdit(item)}
                         className="p-1.5 rounded-lg text-surface-400 hover:text-white hover:bg-surface-700 transition-colors">
                         <Edit2 className="w-4 h-4" />
@@ -283,6 +299,14 @@ export default function AdminContent() {
                     value={editItem.title || ''}
                     onChange={(e) => set('title', e.target.value)}
                     placeholder="কন্টেন্টের শিরোনাম" />
+                </div>
+
+                <div className="col-span-2">
+                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">ইংরেজি শিরোনাম</label>
+                  <input className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm"
+                    value={editItem.title_en || ''}
+                    onChange={(e) => set('title_en', e.target.value)}
+                    placeholder="English title" />
                 </div>
 
                 <div className="col-span-2">
@@ -356,6 +380,15 @@ export default function AdminContent() {
                 </div>
 
                 <div className="col-span-2">
+                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">ইংরেজি বিবরণ</label>
+                  <textarea rows={3}
+                    className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm resize-none"
+                    value={editItem.description_en || ''}
+                    onChange={(e) => set('description_en', e.target.value)}
+                    placeholder="English description" />
+                </div>
+
+                <div className="col-span-2">
                   <ImageInput label="থাম্বনেইল" value={editItem.thumbnail_url || ''} onChange={(url) => set('thumbnail_url', url)} />
                 </div>
 
@@ -413,6 +446,9 @@ export default function AdminContent() {
           </div>
         </div>
       )}
+
+      {creditsFor && <CreditsManager content={creditsFor} onClose={() => setCreditsFor(null)} />}
+      {episodesFor && <EpisodeManager series={episodesFor} onClose={() => setEpisodesFor(null)} />}
 
       {/* Delete confirm */}
       {deleteConfirm && (

@@ -1,4 +1,5 @@
-export type ContentType = 'movie' | 'series' | 'short' | 'documentary';
+export type ContentType = 'movie' | 'series' | 'short' | 'documentary'
+  | 'natok' | 'telefilm' | 'music' | 'sports' | 'reels';
 
 export interface Genre {
   id: string;
@@ -12,6 +13,9 @@ export interface Content {
   title: string;
   slug: string;
   description: string | null;
+  /** Missing until migration 011 has run */
+  title_en?: string | null;
+  description_en?: string | null;
   content_type: ContentType;
   thumbnail_url: string | null;
   poster_url: string | null;
@@ -26,6 +30,7 @@ export interface Content {
   is_trending: boolean;
   view_count: number;
   genre_id: string | null;
+  created_at?: string;
   genres?: Genre;
 }
 
@@ -42,17 +47,37 @@ export interface Episode {
   episode_number: number;
   title: string;
   description: string | null;
+  title_en?: string | null;
+  description_en?: string | null;
   thumbnail_url: string | null;
   video_url: string | null;
   duration_minutes: number | null;
 }
 
-export interface CastMember {
+export type ArtistJob = 'actor' | 'voice' | 'host' | 'narrator' | 'singer' | 'composer'
+  | 'director' | 'writer' | 'cinematographer' | 'producer';
+
+/** Anyone credited on a title, in front of the camera or behind it. */
+export interface Artist {
   id: string;
   name: string;
   image_url: string | null;
   role: string | null;
-  character_name?: string;
+  /** The rest is missing until migration 013 has run */
+  slug?: string;
+  name_en?: string | null;
+  bio?: string | null;
+  bio_en?: string | null;
+}
+
+/** One thing an artist did on a title. */
+export interface Credit {
+  content_id: string;
+  cast_id: string;
+  character_name: string | null;
+  character_name_en?: string | null;
+  job?: ArtistJob;
+  sort_order?: number;
 }
 
 export interface Director {
@@ -63,8 +88,6 @@ export interface Director {
 }
 
 export interface ContentWithRelations extends Content {
-  cast_members?: CastMember[];
-  directors?: Director[];
   seasons?: (Season & { episodes?: Episode[] })[];
 }
 
