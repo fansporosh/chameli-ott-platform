@@ -68,8 +68,8 @@ const TITLES: DemoTitle[] = [
 
   // Series
   { key: 'rat-barotar-train', title: 'রাত বারোটার ট্রেন', titleEn: 'The Midnight Train', type: 'series', genre: 'action-thriller', year: 2026, rating: 'PG-13', premium: true, featured: true, trending: true, categories: ['originals'],
-    description: 'প্রতি অমাবস্যায় রাত বারোটার ট্রেন থেকে একজন যাত্রী কমে যায়, অথচ টিকিটের হিসাব মেলে। নতুন গার্ড সাদিক সেই হিসাব মানতে রাজি নয়।',
-    descriptionEn: 'Every new moon, the midnight train arrives one passenger short, yet the ticket count is always right. Sadik, the new guard, refuses to accept the numbers.',
+    description: 'প্রতি পূর্ণিমায় রাত বারোটার ট্রেন থেকে একজন যাত্রী কমে যায়, অথচ টিকিটের হিসাব মেলে। নতুন গার্ড সাদিক সেই হিসাব মানতে রাজি নয়।',
+    descriptionEn: 'Every full moon, the midnight train arrives one passenger short, yet the ticket count is always right. Sadik, the new guard, refuses to accept the numbers.',
     episodes: [['শেষ বগি', 'The Last Carriage'], ['টিকিট নম্বর ৩১৩', 'Ticket No. 313'], ['সেতুর ওপর', 'On the Bridge'], ['যে স্টেশন ম্যাপে নেই', 'The Station Not on the Map']] },
   { key: 'lalkuthi', title: 'লালকুঠির রহস্য', titleEn: 'Secrets of the Red Manor', type: 'series', genre: 'horror', year: 2025, rating: '18+', premium: true, trending: true,
     description: 'নিলামে কেনা পুরোনো কুঠিবাড়িতে প্রতি রাতে একটি করে জানালা আলোকিত হয়। আলো যেদিন শেষ জানালায় পৌঁছাবে, সেদিন কী হবে?',
