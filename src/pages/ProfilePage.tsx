@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, Bookmark, CheckCircle, Clock, Crown, Eye, EyeOff, Loader2, LogOut, Settings, User } from 'lucide-react';
+import { AlertCircle, Bookmark, CheckCircle, Clock, Crown, Eye, EyeOff, Loader2, LogOut, Settings, User, Wallet } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import { supabase } from '../lib/supabase';
@@ -9,7 +9,7 @@ import ContentCard from '../components/ContentCard';
 import EmptyState from '../components/EmptyState';
 import { LISTING_GRID } from '../components/ListingPage';
 import SignInPrompt from '../components/SignInPrompt';
-import { planText } from '../lib/content';
+import { formatNumber, planText } from '../lib/content';
 
 type Tab = 'watchlist' | 'history' | 'settings';
 
@@ -20,6 +20,7 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
   const [history, setHistory] = useState<WatchHistoryItem[]>([]);
+  const [balance, setBalance] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>('watchlist');
 
@@ -41,10 +42,12 @@ export default function ProfilePage() {
         { data: profileData },
         { data: watchlistData },
         { data: historyData },
+        { data: walletData, error: walletError },
       ] = await Promise.all([
         supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle(),
         supabase.from('watchlist').select('id, created_at, content:content(*)').eq('user_id', user.id).order('created_at', { ascending: false }).limit(20),
         supabase.from('watch_history').select('id, progress_seconds, completed, last_watched, content:content(*)').eq('user_id', user.id).order('last_watched', { ascending: false }).limit(20),
+        supabase.from('wallets').select('balance').eq('user_id', user.id).maybeSingle(),
       ]);
       if (profileData) {
         setProfile(profileData as Profile);
@@ -52,6 +55,8 @@ export default function ProfilePage() {
         setPhone((profileData as Profile).phone || '');
       }
       setEmail(user.email || '');
+      // An account without a wallet row has never had money in it
+      setBalance(walletError ? null : Number(walletData?.balance ?? 0));
       if (watchlistData) setWatchlist(watchlistData as WatchlistItem[]);
       if (historyData) {
         // History has a row per episode; show each title once, most recent first
@@ -206,7 +211,7 @@ export default function ProfilePage() {
 
       {activeTab === 'settings' && (
         <div className="grid max-w-5xl gap-4 lg:grid-cols-2 lg:items-start">
-          <section className="space-y-4 rounded-lg bg-surface-900 p-5 sm:p-6 lg:row-span-2">
+          <section className="space-y-4 rounded-lg bg-surface-900 p-5 sm:p-6 lg:row-span-3">
             <h2 className="section-title">{isBangla ? 'ব্যক্তিগত তথ্য' : 'Personal details'}</h2>
             <label className="block">
               <span className="field-label">{isBangla ? 'পূর্ণ নাম' : 'Full name'}</span>
@@ -272,6 +277,16 @@ export default function ProfilePage() {
               {subscribed ? (isBangla ? 'প্ল্যান বদলান' : 'Change plan') : (isBangla ? 'প্ল্যান দেখুন' : 'See plans')}
             </Link>
           </section>
+
+          {balance !== null && (
+            <section className="flex items-center justify-between gap-4 rounded-lg bg-surface-900 p-5 sm:p-6">
+              <h2 className="section-title flex items-center gap-2.5">
+                <Wallet className="h-5 w-5 text-emerald-300" />
+                {isBangla ? 'ওয়ালেট' : 'Wallet'}
+              </h2>
+              <p className="text-2xl font-bold text-surface-50">৳{formatNumber(balance, isBangla)}</p>
+            </section>
+          )}
         </div>
       )}
     </div>

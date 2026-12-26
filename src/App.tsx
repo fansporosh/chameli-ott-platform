@@ -6,8 +6,9 @@ function ScrollToTop() {
   useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [pathname]);
   return null;
 }
-import { AuthProvider } from './hooks/useAuth';
-import { LanguageProvider } from './hooks/useLanguage';
+import { AuthProvider, useAuth } from './hooks/useAuth';
+import { LanguageProvider, useLanguage } from './hooks/useLanguage';
+import { suspendedText } from './lib/account';
 import { AdminProvider } from './hooks/useAdmin';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -44,6 +45,7 @@ import AdminArtists from './pages/admin/AdminArtists';
 import AdminDemo from './pages/admin/AdminDemo';
 import AdminLiveTV from './pages/admin/AdminLiveTV';
 import AdminGenres from './pages/admin/AdminGenres';
+import AdminCategories from './pages/admin/AdminCategories';
 import AdminUsers from './pages/admin/AdminUsers';
 import AdminPayments from './pages/admin/AdminPayments';
 import AdminSettings from './pages/admin/AdminSettings';
@@ -51,12 +53,19 @@ import AdminLegalPages from './pages/admin/AdminLegalPages';
 
 function Layout() {
   const { pathname } = useLocation();
+  const { suspended } = useAuth();
+  const { language } = useLanguage();
   // The player starts at the top of the watch page, so it needs to clear the fixed navbar
   const clearNavbar = pathname.startsWith('/watch/');
 
   return (
     <div className="min-h-screen bg-surface-950 pb-[var(--tabbar-h)]">
       <Navbar />
+      {suspended && (
+        <p role="alert" className="fixed inset-x-4 bottom-[calc(var(--tabbar-h)+1rem)] z-50 mx-auto max-w-lg rounded-lg border border-surface-700 bg-surface-900 p-4 text-center font-medium text-surface-50 shadow-2xl">
+          {suspendedText(language === 'bn')}
+        </p>
+      )}
       <main className={clearNavbar ? 'pt-nav' : undefined}>
         <Outlet />
       </main>
@@ -112,6 +121,7 @@ function App() {
                 <Route path="demo" element={<AdminDemo />} />
                 <Route path="live-tv" element={<AdminLiveTV />} />
                 <Route path="genres" element={<AdminGenres />} />
+                <Route path="categories" element={<AdminCategories />} />
                 <Route path="users" element={<AdminUsers />} />
                 <Route path="payments" element={<AdminPayments />} />
                 <Route path="legal" element={<AdminLegalPages />} />

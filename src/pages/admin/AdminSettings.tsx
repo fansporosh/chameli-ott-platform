@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { Save, Globe, Mail, Phone, Shield, Bell, Database, CheckCircle, Smartphone, Share2 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Save, Globe, Mail, Phone, Shield, Bell, Database, CheckCircle, Smartphone, Share2, UserCog } from 'lucide-react';
+import { useAdmin } from '../../hooks/useAdmin';
+import AdminManagers from './AdminManagers';
 
 interface SiteSettings {
   siteName: string;
@@ -44,6 +47,7 @@ const DEFAULT: SiteSettings = {
 
 const TABS = [
   { key: 'general', label: 'সাধারণ', icon: Globe },
+  { key: 'admins', label: 'অ্যাডমিন', icon: UserCog },
   { key: 'contact', label: 'যোগাযোগ', icon: Mail },
   { key: 'social', label: 'সোশ্যাল', icon: Share2 },
   { key: 'apps', label: 'অ্যাপ', icon: Smartphone },
@@ -77,7 +81,10 @@ export default function AdminSettings() {
       return saved ? { ...DEFAULT, ...JSON.parse(saved) } : DEFAULT;
     } catch { return DEFAULT; }
   });
-  const [activeTab, setActiveTab] = useState('general');
+  const { email } = useAdmin();
+  const [params, setParams] = useSearchParams();
+  const activeTab = TABS.find((tab) => tab.key === params.get('tab'))?.key ?? 'general';
+  const setActiveTab = (tab: string) => setParams({ tab }, { replace: true });
   const [saved, setSaved] = useState(false);
 
   const set = (key: keyof SiteSettings, val: any) => setSettings((s) => ({ ...s, [key]: val }));
@@ -97,11 +104,11 @@ export default function AdminSettings() {
           <h2 className="text-xl font-bold text-white">সাইট সেটিংস</h2>
           <p className="text-surface-400 text-sm">Chameli OTT প্ল্যাটফর্ম কনফিগারেশন</p>
         </div>
-        <button onClick={handleSave}
+        {activeTab !== 'admins' && <button onClick={handleSave}
           className={`flex items-center gap-2 px-5 py-2.5 font-semibold text-sm rounded-xl transition-all ${saved ? 'bg-emerald-500 text-white' : 'bg-brand-500 hover:bg-brand-600 text-white'}`}>
           {saved ? <CheckCircle className="w-4 h-4" /> : <Save className="w-4 h-4" />}
           {saved ? 'সেভ হয়েছে!' : 'সেভ করুন'}
-        </button>
+        </button>}
       </div>
 
       <div className="flex flex-col lg:flex-row gap-5">
@@ -121,6 +128,8 @@ export default function AdminSettings() {
 
         {/* Content */}
         <div className="flex-1 bg-surface-900 rounded-2xl border border-surface-800 p-6 space-y-4">
+          {activeTab === 'admins' && <AdminManagers />}
+
           {activeTab === 'general' && (
             <>
               <h3 className="font-semibold text-white mb-2">সাধারণ তথ্য</h3>
@@ -235,9 +244,7 @@ export default function AdminSettings() {
               <div className="p-4 bg-surface-800 rounded-xl">
                 <p className="text-sm font-semibold text-white mb-2">অ্যাডমিন তথ্য</p>
                 <div className="text-xs text-surface-400 space-y-1">
-                  <p>ইমেইল: fansporosh@gmail.com</p>
-                  <p>ভূমিকা: Super Admin</p>
-                  <p>সর্বশেষ লগইন: {new Date().toLocaleDateString('bn-BD')}</p>
+                  <p>ইমেইল: {email}</p>
                 </div>
               </div>
             </>

@@ -1,14 +1,19 @@
-import { useState, useEffect, createContext, useContext, type ReactNode } from 'react';
+import { useState, useEffect, useCallback, createContext, useContext, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
+import { reportDevice } from '../lib/devices';
 import type { User, Session } from '@supabase/supabase-js';
 
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  /** True after an admin suspended the account while it was signed in here. */
+  suspended: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, fullName?: string, phone?: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
+  /** Reports this device, and signs out if the account has been suspended. */
+  reportPresence: (watching: boolean) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -17,6 +22,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [suspended, setSuspended] = useState(false);
+  const userId = user?.id;
 
   useEffect(() => {
     let mounted = true;
@@ -76,8 +83,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
   };
 
+  const reportPresence = useCallback(async (watching: boolean) => {
+    if (await reportDevice(watching)) return;
+    setSuspended(true);
+    // Suspending already ended the session on the server. auth-js then reports an
+    // error and keeps the local copy; the refused refresh makes it drop that too.
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) await supabase.auth.refreshSession();
+  }, []);
+
+  useEffect(() => {
+    if (!userId) return;
+    setSuspended(false);
+    reportPresence(false);
+  }, [userId, reportPresence]);
+
   return (
-    <AuthContext.Provider value={{ user, session, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, suspended, signIn, signUp, signOut, reportPresence }}>
       {children}
     </AuthContext.Provider>
   );

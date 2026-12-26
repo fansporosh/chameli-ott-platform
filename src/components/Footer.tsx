@@ -83,6 +83,7 @@ export default function Footer() {
             <h4 className="font-semibold text-white mb-4 text-base">{isBangla ? 'কন্টেন্ট' : 'Content'}</h4>
             <ul className="space-y-2.5">
               {[
+                { to: '/categories', bn: 'সব ক্যাটাগরি', en: 'All Categories' },
                 { to: '/reels', bn: 'রিলস', en: 'Reels' },
                 { to: '/short-films', bn: 'শর্ট ফিল্ম', en: 'Short Films' },
                 { to: '/music', bn: 'গান', en: 'Music' },
