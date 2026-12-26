@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, createContext, useContext, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
+import { dropLocalSession } from '../lib/account';
 import { reportDevice, type DeviceAnswer } from '../lib/devices';
 import type { User, Session } from '@supabase/supabase-js';
 
@@ -87,10 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const answer = await reportDevice(watching);
     if (answer !== 'suspended') return answer;
     setSuspended(true);
-    // Suspending already ended the session on the server. auth-js then reports an
-    // error and keeps the local copy; the refused refresh makes it drop that too.
-    const { error } = await supabase.auth.signOut({ scope: 'local' });
-    if (error) await supabase.auth.refreshSession();
+    await dropLocalSession();
     return answer;
   }, []);
 

@@ -12,6 +12,7 @@ import { suspendedText } from './lib/account';
 import { AdminProvider, useAdmin } from './hooks/useAdmin';
 import { useSiteSettings } from './hooks/useSiteSettings';
 import MaintenancePage from './pages/MaintenancePage';
+import DeleteAccountPage from './pages/DeleteAccountPage';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import HomePage from './pages/HomePage';
@@ -53,18 +54,22 @@ import AdminPayments from './pages/admin/AdminPayments';
 import AdminSettings from './pages/admin/AdminSettings';
 import AdminLegalPages from './pages/admin/AdminLegalPages';
 
+/** App stores require these to load at any time. */
+const ALWAYS_OPEN = ['/delete-account', '/privacy'];
+
 function Layout() {
+  const { pathname } = useLocation();
   const { settings } = useSiteSettings();
   const { isAdmin, loading } = useAdmin();
   const { language } = useLanguage();
 
-  if (settings.maintenance_mode && !isAdmin) {
+  if (settings.maintenance_mode && !isAdmin && !ALWAYS_OPEN.includes(pathname)) {
     return loading ? <div className="min-h-screen bg-surface-950" /> : <MaintenancePage />;
   }
   return (
     <>
       <SiteLayout />
-      {settings.maintenance_mode && (
+      {settings.maintenance_mode && isAdmin && (
         <Link to="/admin/settings?tab=system" className="fixed bottom-[calc(var(--tabbar-h)+1rem)] left-4 z-40 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-semibold text-white shadow-2xl hover:bg-brand-600">
           {language === 'bn' ? 'মেইনটেনেন্স মোড চালু, শুধু অ্যাডমিনরা সাইট দেখছেন' : 'Maintenance mode is on. Only admins see the site.'}
         </Link>
@@ -132,6 +137,7 @@ function App() {
                 <Route path="/watch/:slug/:episodeSlug" element={<WatchPage />} />
                 <Route path="/terms" element={<TermsPage />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/delete-account" element={<DeleteAccountPage />} />
                 <Route path="/cookies" element={<CookiesPage />} />
                 <Route path="/content-guide" element={<ContentGuidePage />} />
               </Route>

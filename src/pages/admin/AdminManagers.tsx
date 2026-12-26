@@ -9,7 +9,7 @@ import AdminModal, { BTN_DANGER, BTN_MAIN, BTN_PLAIN, ErrorNote, LABEL } from '.
 import { SearchBox } from './AdminUI';
 
 function actionText({ action, target_email, details }: AdminAction): string {
-  const target = accountName(target_email);
+  const target = target_email ? accountName(target_email) : 'মুছে ফেলা অ্যাকাউন্ট';
   switch (action) {
     case 'admin_added': return `${target} কে অ্যাডমিন করেছেন`;
     case 'admin_removed': return `${target} কে অ্যাডমিন থেকে সরিয়েছেন`;
