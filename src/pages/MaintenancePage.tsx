@@ -20,10 +20,10 @@ export default function MaintenancePage() {
       </div>
       <div className="flex flex-wrap justify-center gap-x-6 gap-y-3">
         {settings.support_phone && (
-          <a href={`tel:${settings.support_phone}`} className={contact}><Phone className="h-4 w-4" />{settings.support_phone}</a>
+          <a href={`tel:${settings.support_phone}`} className={contact}><Phone className="h-4 w-4 text-logo" />{settings.support_phone}</a>
         )}
         {settings.support_email && (
-          <a href={`mailto:${settings.support_email}`} className={contact}><Mail className="h-4 w-4" />{settings.support_email}</a>
+          <a href={`mailto:${settings.support_email}`} className={contact}><Mail className="h-4 w-4 text-logo" />{settings.support_email}</a>
         )}
       </div>
     </main>

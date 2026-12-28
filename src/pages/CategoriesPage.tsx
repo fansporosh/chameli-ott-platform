@@ -61,7 +61,7 @@ export default function CategoriesPage() {
                 to={`/category/${category.slug}`}
                 className="group flex items-start gap-4 rounded-lg bg-surface-900 p-5 hover:bg-surface-800 transition-colors"
               >
-                <Icon className="mt-0.5 h-6 w-6 flex-shrink-0 text-surface-400 group-hover:text-surface-50 transition-colors" />
+                <Icon className="mt-0.5 h-6 w-6 flex-shrink-0 text-logo" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="text-lg font-semibold text-surface-50">{isBangla ? category.name_bn : category.name}</span>

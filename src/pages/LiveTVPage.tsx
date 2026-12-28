@@ -171,7 +171,7 @@ export default function LiveTVPage() {
               <span className="relative block">
                 <ChannelLogo channel={channel} className="aspect-square w-full ring-1 ring-surface-800 transition-shadow group-hover:ring-2 group-hover:ring-brand-500" />
                 {channel.is_premium && (
-                  <span className="absolute right-0 top-0 flex h-7 w-7 items-center justify-center rounded-full bg-surface-950 text-amber-300" title={isBangla ? 'প্রিমিয়াম' : 'Premium'}>
+                  <span className="absolute right-0 top-0 flex h-7 w-7 items-center justify-center rounded-full bg-surface-950 text-logo" title={isBangla ? 'প্রিমিয়াম' : 'Premium'}>
                     <Crown className="h-4 w-4" />
                   </span>
                 )}

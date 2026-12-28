@@ -64,7 +64,7 @@ export default function Footer() {
             <div className="flex items-center gap-2">
               {socials.map(({ name, url, Icon }) => url && (
                 <a key={name} href={url} aria-label={name} target="_blank" rel="noreferrer" className="group p-2 rounded-lg bg-surface-800 hover:bg-surface-700 transition-colors">
-                  <Icon className="w-4 h-4 text-surface-400 group-hover:text-white transition-colors" />
+                  <Icon className="w-4 h-4 text-logo" />
                 </a>
               ))}
             </div>
@@ -84,7 +84,7 @@ export default function Footer() {
               ].map((l) => (
                 <li key={l.to}>
                   <Link to={l.to} className="text-surface-400 hover:text-white transition-colors text-sm flex items-center gap-1">
-                    {l.icon && <Radio className="w-3.5 h-3.5" />}
+                    {l.icon && <Radio className="w-3.5 h-3.5 text-logo" />}
                     {isBangla ? l.bn : l.en}
                   </Link>
                 </li>
@@ -119,12 +119,12 @@ export default function Footer() {
             <ul className="space-y-2.5">
               {supportPhone && <li>
                 <a href={`tel:${supportPhone}`} className="flex items-center gap-1.5 text-surface-400 hover:text-white transition-colors text-sm">
-                  <Phone className="w-3.5 h-3.5 flex-shrink-0" />{supportPhone}
+                  <Phone className="w-3.5 h-3.5 text-logo flex-shrink-0" />{supportPhone}
                 </a>
               </li>}
               {supportEmail && <li>
                 <a href={`mailto:${supportEmail}`} className="flex items-center gap-1.5 text-surface-400 hover:text-white transition-colors text-sm">
-                  <Mail className="w-3.5 h-3.5 flex-shrink-0" />{supportEmail}
+                  <Mail className="w-3.5 h-3.5 text-logo flex-shrink-0" />{supportEmail}
                 </a>
               </li>}
             </ul>
@@ -139,6 +139,7 @@ export default function Footer() {
                 { to: '/privacy', bn: 'গোপনীয়তা নীতি', en: 'Privacy Policy' },
                 { to: '/cookies', bn: 'কুকি সেটিংস', en: 'Cookie Settings' },
                 { to: '/content-guide', bn: 'কন্টেন্ট গাইড', en: 'Content Guidelines' },
+                { to: '/delete-account', bn: 'অ্যাকাউন্ট মুছুন', en: 'Delete Account' },
               ].map((l) => (
                 <li key={l.to}>
                   <Link to={l.to} className="text-surface-400 hover:text-white transition-colors text-sm">

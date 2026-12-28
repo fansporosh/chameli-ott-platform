@@ -139,7 +139,7 @@ export default function ProfilePage() {
         <span className="flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-800 sm:h-20 sm:w-20">
           {profile?.avatar_url
             ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
-            : <User className="h-8 w-8 text-surface-300" />}
+            : <User className="h-8 w-8 text-logo" />}
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-2xl font-bold text-surface-50 sm:text-3xl">
@@ -147,14 +147,14 @@ export default function ProfilePage() {
           </h1>
           <p className="truncate text-surface-300">{user?.email}</p>
           {subscribed && (
-            <p className="mt-0.5 flex items-center gap-1.5 font-medium text-amber-300">
+            <p className="mt-0.5 flex items-center gap-1.5 font-medium text-logo">
               <Crown className="h-4 w-4" />
               {isBangla ? `${planName} সদস্য` : `${planName} member`}
             </p>
           )}
         </div>
         <button type="button" onClick={signOut} className="btn-secondary w-full !px-4 !py-2.5 sm:w-auto">
-          <LogOut className="h-4 w-4" />
+          <LogOut className="h-4 w-4 text-logo" />
           {t('nav.signOut')}
         </button>
       </header>
@@ -168,7 +168,7 @@ export default function ProfilePage() {
             onClick={() => setActiveTab(key)}
             className={`chip inline-flex items-center gap-2 ${activeTab === key ? 'chip-active' : ''}`}
           >
-            <Icon className="h-4 w-4" />
+            <Icon className={`h-4 w-4 ${activeTab === key ? '' : 'text-logo'}`} />
             {label}
           </button>
         ))}
@@ -281,12 +281,15 @@ export default function ProfilePage() {
           {balance !== null && (
             <section className="flex items-center justify-between gap-4 rounded-lg bg-surface-900 p-5 sm:p-6">
               <h2 className="section-title flex items-center gap-2.5">
-                <Wallet className="h-5 w-5 text-emerald-300" />
+                <Wallet className="h-5 w-5 text-logo" />
                 {isBangla ? 'ওয়ালেট' : 'Wallet'}
               </h2>
               <p className="text-2xl font-bold text-surface-50">৳{formatNumber(balance, isBangla)}</p>
             </section>
           )}
+          <Link to="/delete-account" className="justify-self-start text-surface-300 underline underline-offset-4 hover:text-surface-50 lg:col-start-2">
+            {isBangla ? 'অ্যাকাউন্ট মুছে ফেলুন' : 'Delete my account'}
+          </Link>
         </div>
       )}
     </div>

@@ -111,7 +111,7 @@ export default function ContentPlayer({ content, episode, title, onStart }: Cont
 
         {premium.status === 'locked' && (
           <>
-            <Crown className="w-12 h-12 text-yellow-400 mx-auto mb-4" />
+            <Crown className="w-12 h-12 text-logo mx-auto mb-4" />
             <h2 className="text-xl sm:text-2xl font-bold text-white mb-2">
               {isBangla ? 'এটি প্রিমিয়াম কন্টেন্ট' : 'This is a premium title'}
             </h2>

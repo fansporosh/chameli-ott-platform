@@ -82,7 +82,7 @@ export default function HomePage() {
               to={to}
               className="group flex flex-col items-center justify-center gap-2 rounded-lg bg-surface-900 px-2 py-4 text-center text-sm font-medium text-surface-200 hover:bg-surface-800 hover:text-surface-50 transition-colors sm:flex-row sm:gap-2.5 lg:flex-col lg:gap-2"
             >
-              <Icon className={`h-6 w-6 flex-shrink-0 ${to === '/live-tv' ? 'text-brand-400' : 'text-surface-400 group-hover:text-surface-50'} transition-colors`} />
+              <Icon className="h-6 w-6 flex-shrink-0 text-logo" />
               {t(labelKey)}
             </Link>
           ))}

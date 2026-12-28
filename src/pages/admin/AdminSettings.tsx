@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Save, Globe, Mail, Phone, Shield, Bell, Database, CheckCircle, Smartphone, Share2, UserCog } from 'lucide-react';
+import { Globe, Mail, Phone, Shield, Bell, Database, Smartphone, Share2, UserCog } from 'lucide-react';
 import { useAdmin } from '../../hooks/useAdmin';
 import { useSiteSettings } from '../../hooks/useSiteSettings';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, webLink, type SiteSettings } from '../../lib/siteSettings';
 import AdminManagers from './AdminManagers';
-import { ErrorNote } from './AdminModal';
+import { ErrorNote, INPUT, PANEL } from './AdminModal';
+import { Field, PageHead, SaveButton, SideTabs, Toggle } from './AdminUI';
 
 const LEGACY_KEY = 'chameli_site_settings';
 const LEGACY_FIELDS: Record<string, keyof SiteSettings> = {
@@ -64,25 +65,6 @@ const TABS = [
   { key: 'system', label: 'সিস্টেম', icon: Database },
 ];
 
-function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button type="button" role="switch" aria-label={label} aria-checked={value} onClick={() => onChange(!value)}
-      className={`w-11 h-6 rounded-full transition-colors relative flex-shrink-0 ${value ? 'bg-brand-500' : 'bg-surface-700'}`}>
-      <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ${value ? 'left-[calc(100%-1.375rem)]' : 'left-0.5'}`} />
-    </button>
-  );
-}
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">{label}</span>
-      {children}
-      {hint && <span className="mt-1.5 block text-xs text-surface-400">{hint}</span>}
-    </label>
-  );
-}
-
 export default function AdminSettings() {
   const { refresh } = useSiteSettings();
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
@@ -138,84 +120,61 @@ export default function AdminSettings() {
     }
   };
 
-  const inputClass = "w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm";
-
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-bold text-white">সাইট সেটিংস</h2>
-          <p className="text-surface-400 text-sm">সেভ করলে সব দর্শকের সাইটে চালু হয়</p>
-        </div>
-        {activeTab !== 'admins' && <button onClick={handleSave} disabled={saving || !stored}
-          className={`disabled:opacity-50 flex items-center gap-2 px-5 py-2.5 font-semibold text-sm rounded-xl transition-all ${saved ? 'bg-emerald-500 text-white' : 'bg-brand-500 hover:bg-brand-600 text-white'}`}>
-          {saved ? <CheckCircle className="w-4 h-4" /> : <Save className="w-4 h-4" />}
-          {saved ? 'সেভ হয়েছে!' : saving ? 'সেভ হচ্ছে…' : 'সেভ করুন'}
-        </button>}
-      </div>
+    <div className="space-y-6">
+      <PageHead title="সেটিংস" text="সেভ করলে সব দর্শকের সাইটে চালু হয়">
+        {activeTab !== 'admins' && <SaveButton saving={saving} saved={saved} disabled={saving || !stored} onClick={handleSave} />}
+      </PageHead>
 
       <ErrorNote>{activeTab !== 'admins' && error}</ErrorNote>
       {recovered && activeTab !== 'admins' && (
-        <p className="rounded-xl border border-brand-500/20 bg-brand-500/10 p-3 text-sm text-surface-200">
+        <p className="rounded-lg bg-surface-800 p-4 text-surface-100">
           আগে শুধু এই ব্রাউজারে সেভ করা তথ্য এখানে বসানো হয়েছে। দেখে নিয়ে সেভ করলে সব দর্শক দেখতে পাবেন।
         </p>
       )}
 
-      <div className="flex flex-col lg:flex-row gap-5">
-        {/* Tabs */}
-        <div className="lg:w-48 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 flex-shrink-0">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button key={tab.key} onClick={() => setActiveTab(tab.key)}
-                className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all ${activeTab === tab.key ? 'bg-brand-500/15 text-brand-400 border border-brand-500/20' : 'text-surface-400 hover:text-white hover:bg-surface-800'}`}>
-                <Icon className="w-4 h-4 flex-shrink-0" />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+      <div className="flex flex-col gap-5 lg:flex-row lg:gap-8">
+        <SideTabs tabs={TABS} active={activeTab} onChange={setActiveTab} />
 
-        {/* Content */}
-        <div className="flex-1 bg-surface-900 rounded-2xl border border-surface-800 p-6 space-y-4">
+        <div className={`${PANEL} min-w-0 flex-1 space-y-5 p-5 sm:p-6`}>
           {activeTab === 'admins' && <AdminManagers />}
 
           {activeTab === 'general' && (
             <>
-              <h3 className="font-semibold text-white mb-2">সাধারণ তথ্য</h3>
+              <h2 className="text-xl font-bold text-surface-50">সাধারণ তথ্য</h2>
               <Field label="সাইটের নাম">
-                <input className={inputClass} value={settings.site_name} onChange={(e) => set('site_name', e.target.value)} placeholder="Chameli" />
+                <input className={INPUT} value={settings.site_name} onChange={(e) => set('site_name', e.target.value)} placeholder="Chameli" />
               </Field>
               <Field label="ট্যাগলাইন">
-                <input className={inputClass} value={settings.tagline} onChange={(e) => set('tagline', e.target.value)} placeholder="ফিল্ম, ফান, ফুর্তি" />
+                <input className={INPUT} value={settings.tagline} onChange={(e) => set('tagline', e.target.value)} placeholder="ফিল্ম, ফান, ফুর্তি" />
               </Field>
               <Field label="ট্যাগলাইন (ইংরেজি)" hint="নাম ও ট্যাগলাইন ফুটারে দেখা যায়, আর বদলালে ব্রাউজারের ট্যাবেও। লোগোর ছবি এতে বদলায় না।">
-                <input className={inputClass} value={settings.tagline_en} onChange={(e) => set('tagline_en', e.target.value)} placeholder="Film, Fun, Foorti" />
+                <input className={INPUT} value={settings.tagline_en} onChange={(e) => set('tagline_en', e.target.value)} placeholder="Film, Fun, Foorti" />
               </Field>
             </>
           )}
 
           {activeTab === 'contact' && (
             <>
-              <h3 className="font-semibold text-white mb-2">যোগাযোগের তথ্য</h3>
+              <h2 className="text-xl font-bold text-surface-50">যোগাযোগের তথ্য</h2>
               <Field label="সাপোর্ট ইমেইল">
-                <input type="email" className={inputClass} value={settings.support_email} onChange={(e) => set('support_email', e.target.value)} />
+                <input type="email" className={INPUT} value={settings.support_email} onChange={(e) => set('support_email', e.target.value)} />
               </Field>
               <Field label="ফোন নম্বর">
-                <input className={inputClass} value={settings.support_phone} onChange={(e) => set('support_phone', e.target.value)} />
+                <input className={INPUT} value={settings.support_phone} onChange={(e) => set('support_phone', e.target.value)} />
               </Field>
-              <div className="p-4 bg-surface-800 rounded-xl mt-2">
-                <p className="text-sm text-surface-300 mb-2 font-medium">বর্তমান যোগাযোগ:</p>
-                <p className="text-sm text-white flex items-center gap-2"><Mail className="w-4 h-4 text-brand-400" />{settings.support_email}</p>
-                <p className="text-sm text-white flex items-center gap-2 mt-1"><Phone className="w-4 h-4 text-brand-400" />{settings.support_phone}</p>
+              <div className="rounded-lg bg-surface-800/60 p-4 mt-2">
+                <p className="mb-2 font-medium text-surface-200">বর্তমান যোগাযোগ:</p>
+                <p className="text-sm text-white flex items-center gap-2"><Mail className="h-4 w-4 text-logo" />{settings.support_email}</p>
+                <p className="text-sm text-white flex items-center gap-2 mt-1"><Phone className="h-4 w-4 text-logo" />{settings.support_phone}</p>
               </div>
             </>
           )}
 
           {activeTab === 'social' && (
             <>
-              <h3 className="font-semibold text-white mb-2">সোশ্যাল মিডিয়া লিংক</h3>
-              <p className="text-surface-400 text-sm">যেগুলোর লিংক দেবেন, শুধু সেগুলোর আইকন ফুটারে দেখা যাবে।</p>
+              <h2 className="text-xl font-bold text-surface-50">সোশ্যাল মিডিয়া লিংক</h2>
+              <p className="text-surface-300">যেগুলোর লিংক দেবেন, শুধু সেগুলোর আইকন ফুটারে দেখা যাবে।</p>
               {([
                 { key: 'facebook_url', label: 'Facebook URL', placeholder: 'https://facebook.com/chamelibd' },
                 { key: 'youtube_url', label: 'YouTube URL', placeholder: 'https://youtube.com/@chamelibd' },
@@ -224,7 +183,7 @@ export default function AdminSettings() {
                 { key: 'tiktok_url', label: 'TikTok URL', placeholder: 'https://tiktok.com/@chamelibd' },
               ] as const).map((f) => (
                 <Field key={f.key} label={f.label}>
-                  <input className={inputClass} value={settings[f.key]} onChange={(e) => set(f.key, e.target.value)} placeholder={f.placeholder} />
+                  <input className={INPUT} value={settings[f.key]} onChange={(e) => set(f.key, e.target.value)} placeholder={f.placeholder} />
                 </Field>
               ))}
             </>
@@ -232,14 +191,14 @@ export default function AdminSettings() {
 
           {activeTab === 'apps' && (
             <>
-              <h3 className="font-semibold text-white mb-2">অ্যাপ স্টোর লিংক</h3>
-              <p className="text-surface-400 text-sm mb-4">ফুটারে অ্যাপ ডাউনলোড বাটনের জন্য লিংক দিন। লিংক না থাকলে বাটনে “শীঘ্রই আসছে” লেখা থাকবে।</p>
+              <h2 className="text-xl font-bold text-surface-50">অ্যাপ স্টোর লিংক</h2>
+              <p className="text-surface-300 mb-4">ফুটারে অ্যাপ ডাউনলোড বাটনের জন্য লিংক দিন। লিংক না থাকলে বাটনে “শীঘ্রই আসছে” লেখা থাকবে।</p>
               <Field label="Google Play Store URL">
-                <input className={inputClass} value={settings.play_store_url} onChange={(e) => set('play_store_url', e.target.value)}
+                <input className={INPUT} value={settings.play_store_url} onChange={(e) => set('play_store_url', e.target.value)}
                   placeholder="https://play.google.com/store/apps/details?id=..." />
               </Field>
               <Field label="Apple App Store URL">
-                <input className={inputClass} value={settings.app_store_url} onChange={(e) => set('app_store_url', e.target.value)}
+                <input className={INPUT} value={settings.app_store_url} onChange={(e) => set('app_store_url', e.target.value)}
                   placeholder="https://apps.apple.com/app/..." />
               </Field>
             </>
@@ -247,24 +206,24 @@ export default function AdminSettings() {
 
           {activeTab === 'notifications' && (
             <>
-              <h3 className="font-semibold text-white mb-2">নোটিফিকেশন</h3>
-              <p className="p-4 bg-surface-800 rounded-xl text-sm text-surface-300">
+              <h2 className="text-xl font-bold text-surface-50">নোটিফিকেশন</h2>
+              <p className="rounded-lg bg-surface-800/60 p-4 text-surface-200">
                 ইমেইল পাঠানোর কোনো সার্ভিস এখনো সাইটের সঙ্গে যুক্ত নেই, তাই নতুন নিবন্ধন বা সাবস্ক্রিপশনের ইমেইল যায় না।
-                নতুন ব্যবহারকারীদের <Link to="/admin/users" className="text-brand-400 underline underline-offset-4">ব্যবহারকারী</Link> পেজে দেখা যাবে।
+                নতুন ব্যবহারকারীদের <Link to="/admin/users" className="text-surface-50 underline underline-offset-4">ব্যবহারকারী</Link> পেজে দেখা যাবে।
               </p>
             </>
           )}
 
           {activeTab === 'security' && (
             <>
-              <h3 className="font-semibold text-white mb-2">নিরাপত্তা</h3>
+              <h2 className="text-xl font-bold text-surface-50">নিরাপত্তা</h2>
               <Field label="এক অ্যাকাউন্টে একসঙ্গে কয়টি ডিভাইসে দেখা যাবে" hint="০ দিলে কোনো সীমা নেই। সীমা পার হলে নতুন ডিভাইসে ভিডিও থেমে যাবে।">
-                <input type="number" min={0} max={10} className={inputClass} value={settings.max_devices} onChange={(e) => set('max_devices', +e.target.value)} />
+                <input type="number" min={0} max={10} className={INPUT} value={settings.max_devices} onChange={(e) => set('max_devices', +e.target.value)} />
               </Field>
-              <div className="flex items-start justify-between gap-4 p-4 bg-surface-800 rounded-xl">
+              <div className="flex items-start justify-between gap-4 rounded-lg bg-surface-800/60 p-4">
                 <div>
-                  <p className="text-sm font-medium text-white">নতুন অ্যাকাউন্ট খোলা</p>
-                  <p className="text-xs text-surface-400 mt-0.5">বন্ধ করলে দর্শকরা সাইট থেকে নতুন অ্যাকাউন্ট খুলতে পারবেন না। যাদের অ্যাকাউন্ট আছে তারা সাইন ইন করতে পারবেন।</p>
+                  <p className="font-medium text-surface-50">নতুন অ্যাকাউন্ট খোলা</p>
+                  <p className="mt-0.5 text-sm text-surface-300">বন্ধ করলে দর্শকরা সাইট থেকে নতুন অ্যাকাউন্ট খুলতে পারবেন না। যাদের অ্যাকাউন্ট আছে তারা সাইন ইন করতে পারবেন।</p>
                 </div>
                 <Toggle label="নতুন অ্যাকাউন্ট খোলা" value={settings.allow_signup} onChange={(v) => set('allow_signup', v)} />
               </div>
@@ -273,19 +232,17 @@ export default function AdminSettings() {
 
           {activeTab === 'system' && (
             <>
-              <h3 className="font-semibold text-white mb-2">সিস্টেম</h3>
-              <div className="flex items-start justify-between gap-4 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
+              <h2 className="text-xl font-bold text-surface-50">সিস্টেম</h2>
+              <div className="flex items-start justify-between gap-4 rounded-lg bg-brand-500/10 p-4">
                 <div>
-                  <p className="text-sm font-medium text-white">মেইনটেনেন্স মোড</p>
-                  <p className="text-xs text-surface-400 mt-0.5">চালু করলে দর্শকরা শুধু “সাইটের কাজ চলছে” লেখা পেজ দেখবেন। অ্যাডমিনরা লগইন করা অবস্থায় পুরো সাইট দেখতে পারবেন।</p>
+                  <p className="font-medium text-surface-50">মেইনটেনেন্স মোড</p>
+                  <p className="mt-0.5 text-sm text-surface-300">চালু করলে দর্শকরা শুধু “সাইটের কাজ চলছে” লেখা পেজ দেখবেন। অ্যাডমিনরা লগইন করা অবস্থায় পুরো সাইট দেখতে পারবেন।</p>
                 </div>
                 <Toggle label="মেইনটেনেন্স মোড" value={settings.maintenance_mode} onChange={(v) => set('maintenance_mode', v)} />
               </div>
-              <div className="p-4 bg-surface-800 rounded-xl">
-                <p className="text-sm font-semibold text-white mb-2">অ্যাডমিন তথ্য</p>
-                <div className="text-xs text-surface-400 space-y-1">
-                  <p>ইমেইল: {email}</p>
-                </div>
+              <div className="rounded-lg bg-surface-800/60 p-4">
+                <p className="font-medium text-surface-50">আপনি যে অ্যাকাউন্টে আছেন</p>
+                <p className="mt-0.5 break-all text-sm text-surface-300">{email}</p>
               </div>
             </>
           )}

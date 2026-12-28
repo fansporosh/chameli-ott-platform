@@ -1,14 +1,14 @@
-import { useState, useEffect } from 'react';
-import {
-  Plus, Edit2, Trash2, Search, X, Save, Star, TrendingUp, Zap,
-  ChevronLeft, ChevronRight, Drama, ListVideo
-} from 'lucide-react';
+import { useState, useEffect, type ReactNode } from 'react';
+import { Crown, Drama, Edit2, ListVideo, Plus, Star, Trash2, TrendingUp } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import type { Content, ContentCategory, Genre } from '../../types/database';
 import ImageInput from '../../components/ImageInput';
 import CreditsManager from './CreditsManager';
 import EpisodeManager from './EpisodeManager';
-import { ErrorNote } from './AdminModal';
+import { bnNumber } from '../../lib/adminUsers';
+import { formatNumber, genreName } from '../../lib/content';
+import AdminModal, { BTN_MAIN, BTN_PLAIN, ErrorNote, INPUT, LABEL, PANEL } from './AdminModal';
+import { ConfirmDialog, Field, IconButton, PageHead, Pager, SearchBox, Toggle } from './AdminUI';
 
 const TYPES = [
   { value: 'movie', label: 'মুভি' },
@@ -25,6 +25,14 @@ const TYPES = [
 const TYPE_LABELS: Record<string, string> = Object.fromEntries(TYPES.map((t) => [t.value, t.label]));
 const RATINGS = ['G', 'PG', 'PG-13', 'R', 'NC-17', '18+'];
 const PER_PAGE = 15;
+
+const FLAGS = [
+  { key: 'is_premium', label: 'প্রিমিয়াম', icon: Crown },
+  { key: 'is_trending', label: 'ট্রেন্ডিং', icon: TrendingUp },
+  { key: 'is_featured', label: 'ফিচার্ড', icon: Star },
+] as const;
+
+const ROW_BUTTON = 'inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-surface-100 transition-colors hover:bg-surface-700';
 
 const EMPTY: Partial<Content> = {
   title: '', slug: '', description: '', content_type: 'movie',
@@ -184,361 +192,191 @@ export default function AdminContent() {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h2 className="text-xl font-bold text-white">কন্টেন্ট ম্যানেজমেন্ট</h2>
-          <p className="text-surface-400 text-sm">মোট {total} টি কন্টেন্ট</p>
-        </div>
-        <button onClick={openAdd}
-          className="flex items-center gap-2 px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white font-semibold rounded-xl transition-colors text-sm">
-          <Plus className="w-4 h-4" />
-          নতুন কন্টেন্ট
-        </button>
-      </div>
+    <div className="space-y-6">
+      <PageHead title="কন্টেন্ট" text={`মোট ${bnNumber(total)}টি কন্টেন্ট`}>
+        <button type="button" onClick={openAdd} className={BTN_MAIN}><Plus className="h-4 w-4" />নতুন কন্টেন্ট</button>
+      </PageHead>
 
-      {/* Filters */}
-      <div className="flex flex-wrap gap-3">
-        <div className="relative flex-1 min-w-48">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-500" />
-          <input type="text" placeholder="শিরোনাম দিয়ে খুঁজুন..." value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm" />
-        </div>
-        <select value={typeFilter} onChange={(e) => { setTypeFilter(e.target.value); setPage(1); }}
-          className="px-3 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white text-sm focus:outline-none focus:border-brand-500">
+      <div className="grid grid-cols-2 gap-3 md:flex">
+        <SearchBox label="শিরোনাম দিয়ে খুঁজুন" className="col-span-2 md:flex-1" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <select aria-label="ধরন" value={typeFilter} onChange={(e) => { setTypeFilter(e.target.value); setPage(1); }} className={`${INPUT} md:w-44`}>
           <option value="">সব ধরন</option>
           {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
         </select>
-        <select value={premiumFilter} onChange={(e) => { setPremiumFilter(e.target.value); setPage(1); }}
-          className="px-3 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white text-sm focus:outline-none focus:border-brand-500">
+        <select aria-label="প্রিমিয়াম বা ফ্রি" value={premiumFilter} onChange={(e) => { setPremiumFilter(e.target.value); setPage(1); }} className={`${INPUT} md:w-44`}>
           <option value="">সব কন্টেন্ট</option>
           <option value="premium">প্রিমিয়াম</option>
           <option value="free">ফ্রি</option>
         </select>
       </div>
 
-      {/* Table */}
-      <div className="bg-surface-900 rounded-2xl border border-surface-800 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-surface-800">
-                <th className="text-left text-xs font-semibold text-surface-400 uppercase px-4 py-3">কন্টেন্ট</th>
-                <th className="text-left text-xs font-semibold text-surface-400 uppercase px-4 py-3 hidden sm:table-cell">ধরন</th>
-                <th className="text-left text-xs font-semibold text-surface-400 uppercase px-4 py-3 hidden md:table-cell">জেনরে</th>
-                <th className="text-center text-xs font-semibold text-surface-400 uppercase px-4 py-3 hidden lg:table-cell">ফ্ল্যাগ</th>
-                <th className="text-right text-xs font-semibold text-surface-400 uppercase px-4 py-3">একশন</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-surface-800">
-              {loading ? (
-                [...Array(8)].map((_, i) => (
-                  <tr key={i}><td colSpan={5} className="px-4 py-3">
-                    <div className="h-10 skeleton rounded-xl" />
-                  </td></tr>
-                ))
-              ) : filtered.length === 0 ? (
-                <tr><td colSpan={5} className="text-center py-12 text-surface-500">কোনো কন্টেন্ট পাওয়া যায়নি</td></tr>
-              ) : filtered.map((item) => (
-                <tr key={item.id} className="hover:bg-surface-800/40 transition-colors">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-14 h-9 rounded-lg overflow-hidden bg-surface-800 flex-shrink-0">
-                        {item.thumbnail_url
-                          ? <img src={item.thumbnail_url} alt="" className="w-full h-full object-cover" />
-                          : <div className="w-full h-full bg-surface-700" />}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-white truncate max-w-[180px]">{item.title}</p>
-                        <p className="text-xs text-surface-500">{item.release_year || '—'}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 hidden sm:table-cell">
-                    <span className="text-xs px-2 py-0.5 bg-surface-800 rounded-lg text-surface-300 font-medium">
-                      {TYPE_LABELS[item.content_type] || item.content_type}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 hidden md:table-cell">
-                    <span className="text-xs text-surface-400">{(item as any).genres?.name || '—'}</span>
-                  </td>
-                  <td className="px-4 py-3 hidden lg:table-cell">
-                    <div className="flex items-center justify-center gap-1.5">
-                      <button onClick={() => toggleField(item.id, 'is_premium', item.is_premium)}
-                        title="প্রিমিয়াম"
-                        className={`p-1 rounded-lg transition-colors ${item.is_premium ? 'bg-yellow-500/20 text-yellow-400' : 'bg-surface-800 text-surface-600 hover:text-yellow-400'}`}>
-                        <Star className="w-3.5 h-3.5" />
-                      </button>
-                      <button onClick={() => toggleField(item.id, 'is_trending', item.is_trending)}
-                        title="ট্রেন্ডিং"
-                        className={`p-1 rounded-lg transition-colors ${item.is_trending ? 'bg-orange-500/20 text-orange-400' : 'bg-surface-800 text-surface-600 hover:text-orange-400'}`}>
-                        <TrendingUp className="w-3.5 h-3.5" />
-                      </button>
-                      <button onClick={() => toggleField(item.id, 'is_featured', item.is_featured)}
-                        title="ফিচার্ড"
-                        className={`p-1 rounded-lg transition-colors ${item.is_featured ? 'bg-blue-500/20 text-blue-400' : 'bg-surface-800 text-surface-600 hover:text-blue-400'}`}>
-                        <Zap className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-1">
-                      <button onClick={() => setCreditsFor(item)} title="শিল্পী ও কলাকুশলী"
-                        className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium text-brand-400 hover:text-white hover:bg-surface-700 transition-colors">
-                        <Drama className="w-4 h-4" />
-                        শিল্পী
-                      </button>
-                      {item.content_type === 'series' && (
-                        <button onClick={() => setEpisodesFor(item)} title="পর্বসমূহ"
-                          className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium text-brand-400 hover:text-white hover:bg-surface-700 transition-colors">
-                          <ListVideo className="w-4 h-4" />
-                          পর্ব
-                        </button>
-                      )}
-                      <button onClick={() => openEdit(item)}
-                        className="p-1.5 rounded-lg text-surface-400 hover:text-white hover:bg-surface-700 transition-colors">
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button onClick={() => setDeleteConfirm(item.id)}
-                        className="p-1.5 rounded-lg text-surface-400 hover:text-red-400 hover:bg-red-500/10 transition-colors">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-surface-800">
-            <span className="text-xs text-surface-500">পৃষ্ঠা {page} / {totalPages}</span>
-            <div className="flex gap-2">
-              <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}
-                className="p-1.5 rounded-lg text-surface-400 hover:text-white hover:bg-surface-700 disabled:opacity-30 transition-colors">
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page === totalPages}
-                className="p-1.5 rounded-lg text-surface-400 hover:text-white hover:bg-surface-700 disabled:opacity-30 transition-colors">
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Add/Edit Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="bg-surface-900 rounded-2xl border border-surface-700 w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-surface-800">
-              <h3 className="font-semibold text-white">{editItem.id ? 'কন্টেন্ট সম্পাদনা' : 'নতুন কন্টেন্ট যোগ'}</h3>
-              <button onClick={closeModal} className="text-surface-400 hover:text-white transition-colors">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="overflow-y-auto flex-1 px-6 py-5">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">শিরোনাম *</label>
-                  <input className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm"
-                    value={editItem.title || ''}
-                    onChange={(e) => set('title', e.target.value)}
-                    placeholder="কন্টেন্টের শিরোনাম" />
+      <div className={PANEL}>
+        <ul className="divide-y divide-surface-800">
+          {loading ? (
+            [...Array(8)].map((_, i) => <li key={i} className="px-4 py-3 sm:px-5"><div className="h-14 skeleton" /></li>)
+          ) : filtered.length === 0 ? (
+            <li className="py-14 text-center text-surface-400">কোনো কন্টেন্ট পাওয়া যায়নি</li>
+          ) : filtered.map((item) => (
+            <li key={item.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-5">
+              <div className="flex min-w-0 flex-[1_1_100%] items-center xl:flex-[1_1_16rem] gap-4">
+                <div className="aspect-video w-24 flex-shrink-0 overflow-hidden rounded-lg bg-surface-800">
+                  {item.thumbnail_url && <img src={item.thumbnail_url} alt="" loading="lazy" className="h-full w-full object-cover" />}
                 </div>
-
-                <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">ইংরেজি শিরোনাম</label>
-                  <input className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm"
-                    value={editItem.title_en || ''}
-                    onChange={(e) => set('title_en', e.target.value)}
-                    placeholder="English title" />
-                </div>
-
-                <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">স্লাগ</label>
-                  <input className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm"
-                    value={editItem.slug || ''}
-                    onChange={(e) => set('slug', e.target.value)}
-                    placeholder="auto-generated-from-title" />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">ধরন</label>
-                  <select className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-brand-500 text-sm"
-                    value={editItem.content_type || 'movie'}
-                    onChange={(e) => set('content_type', e.target.value as any)}>
-                    {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">জেনরে</label>
-                  <select className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-brand-500 text-sm"
-                    value={editItem.genre_id || ''}
-                    onChange={(e) => set('genre_id', e.target.value || null)}>
-                    <option value="">— বেছে নিন —</option>
-                    {genres.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                  </select>
-                </div>
-
-                {categories.length > 0 && (
-                  <fieldset className="col-span-2" disabled={!pickedCategories}>
-                    <legend className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">ক্যাটাগরি</legend>
-                    <div className="flex flex-wrap gap-2">
-                      {categories.map((category) => {
-                        const picked = !!pickedCategories?.includes(category.id);
-                        return (
-                          <button key={category.id} type="button" aria-pressed={picked}
-                            onClick={() => setPickedCategories((ids) => picked ? ids!.filter((id) => id !== category.id) : [...ids!, category.id])}
-                            className={`px-3 py-1.5 rounded-lg text-sm border transition-colors ${picked ? 'border-brand-500 bg-brand-500/15 text-brand-400' : 'border-surface-700 bg-surface-800 text-surface-300 hover:text-white'}`}>
-                            {category.name_bn}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <p className="mt-1.5 text-xs text-surface-500">মুভি, নাটক, সিরিজের মতো ক্যাটাগরিতে ধরন অনুযায়ী এমনিতেই যোগ হয়। বাকিগুলো এখানে বেছে দিন।</p>
-                  </fieldset>
-                )}
-
-                <div>
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">মুক্তির বছর</label>
-                  <input type="number" min={1900} max={2099}
-                    className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm"
-                    value={editItem.release_year || ''}
-                    onChange={(e) => set('release_year', e.target.value ? +e.target.value : null)} />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">সময়কাল (মিনিট)</label>
-                  <input type="number" min={1}
-                    className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm"
-                    value={editItem.duration_minutes || ''}
-                    onChange={(e) => set('duration_minutes', e.target.value ? +e.target.value : null)} />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">IMDB রেটিং</label>
-                  <input type="number" min={0} max={10} step={0.1}
-                    className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm"
-                    value={editItem.imdb_rating || ''}
-                    onChange={(e) => set('imdb_rating', e.target.value ? +e.target.value : null)} />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">রেটিং</label>
-                  <select className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white focus:outline-none focus:border-brand-500 text-sm"
-                    value={editItem.rating || ''}
-                    onChange={(e) => set('rating', e.target.value)}>
-                    <option value="">— বেছে নিন —</option>
-                    {RATINGS.map((r) => <option key={r} value={r}>{r}</option>)}
-                  </select>
-                </div>
-
-                <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">বিবরণ</label>
-                  <textarea rows={3}
-                    className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm resize-none"
-                    value={editItem.description || ''}
-                    onChange={(e) => set('description', e.target.value)}
-                    placeholder="কন্টেন্টের বিবরণ লিখুন..." />
-                </div>
-
-                <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">ইংরেজি বিবরণ</label>
-                  <textarea rows={3}
-                    className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm resize-none"
-                    value={editItem.description_en || ''}
-                    onChange={(e) => set('description_en', e.target.value)}
-                    placeholder="English description" />
-                </div>
-
-                <div className="col-span-2">
-                  <ImageInput label="থাম্বনেইল" value={editItem.thumbnail_url || ''} onChange={(url) => set('thumbnail_url', url)} />
-                </div>
-
-                <div className="col-span-2">
-                  <ImageInput label="পোস্টার" value={editItem.poster_url || ''} onChange={(url) => set('poster_url', url)} />
-                </div>
-
-                <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">ভিডিও URL</label>
-                  <input className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm"
-                    value={editItem.video_url || ''}
-                    onChange={(e) => set('video_url', e.target.value)}
-                    placeholder="https://..." />
-                </div>
-
-                <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-surface-400 uppercase tracking-wide mb-1.5">ট্রেইলার URL</label>
-                  <input className="w-full px-3.5 py-2.5 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm"
-                    value={editItem.trailer_url || ''}
-                    onChange={(e) => set('trailer_url', e.target.value)}
-                    placeholder="https://..." />
-                </div>
-
-                <div className="col-span-2 flex gap-6">
-                  {[
-                    { key: 'is_premium', label: 'প্রিমিয়াম' },
-                    { key: 'is_featured', label: 'ফিচার্ড' },
-                    { key: 'is_trending', label: 'ট্রেন্ডিং' },
-                  ].map((f) => (
-                    <label key={f.key} className="flex items-center gap-2.5 cursor-pointer">
-                      <div
-                        onClick={() => set(f.key as any, !(editItem as any)[f.key])}
-                        className={`w-10 h-5.5 rounded-full transition-colors relative cursor-pointer ${(editItem as any)[f.key] ? 'bg-brand-500' : 'bg-surface-700'}`}
-                        style={{ height: '1.375rem' }}>
-                        <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all ${(editItem as any)[f.key] ? 'left-[calc(100%-1.125rem)]' : 'left-0.5'}`} />
-                      </div>
-                      <span className="text-sm text-surface-300">{f.label}</span>
-                    </label>
-                  ))}
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-surface-50">{item.title}</p>
+                  <p className="flex flex-wrap gap-x-3 text-sm text-surface-400">
+                    <span>{TYPE_LABELS[item.content_type] || item.content_type}</span>
+                    {item.genres?.name && <span>{genreName(item.genres, true)}</span>}
+                    {item.release_year && <span>{formatNumber(item.release_year, true)}</span>}
+                  </p>
                 </div>
               </div>
+
+              <div className="flex gap-1.5">
+                {FLAGS.map(({ key, label, icon: Icon }) => (
+                  <button key={key} type="button" aria-pressed={item[key]} onClick={() => toggleField(item.id, key, item[key])}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors ${item[key] ? 'bg-logo/15 text-logo' : 'text-surface-400 hover:bg-surface-800 hover:text-surface-50'}`}>
+                    <Icon className={`h-4 w-4 ${item[key] ? 'fill-current' : ''}`} />{label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="ml-auto flex items-center">
+                {item.content_type === 'series' && (
+                  <button type="button" onClick={() => setEpisodesFor(item)} title="পর্বসমূহ" className={ROW_BUTTON}>
+                    <ListVideo className="h-4 w-4 text-logo" />পর্ব
+                  </button>
+                )}
+                <button type="button" onClick={() => setCreditsFor(item)} title="শিল্পী ও কলাকুশলী" className={ROW_BUTTON}>
+                  <Drama className="h-4 w-4 text-logo" />শিল্পী
+                </button>
+                <IconButton label={`${item.title} সম্পাদনা`} icon={Edit2} onClick={() => openEdit(item)} />
+                <IconButton label={`${item.title} ডিলিট`} icon={Trash2} danger onClick={() => setDeleteConfirm(item.id)} />
+              </div>
+            </li>
+          ))}
+        </ul>
+        <Pager page={page} pages={totalPages} total={`মোট ${bnNumber(total)}টি`} onChange={setPage} />
+      </div>
+
+      {showModal && (
+        <AdminModal wide title={editItem.id ? 'কন্টেন্ট সম্পাদনা' : 'নতুন কন্টেন্ট'} subtitle={editItem.id && editItem.title} onClose={closeModal}
+        footer={<>
+          <button type="button" onClick={closeModal} className={BTN_PLAIN}>বাতিল</button>
+          <button type="button" onClick={handleSave} disabled={saving || !editItem.title} className={BTN_MAIN}>
+            {saving ? 'সেভ হচ্ছে...' : 'সেভ করুন'}
+          </button>
+        </>}>
+          <div className="space-y-8">
+            <FormSection title="নাম ও বিবরণ">
+              <Field label="শিরোনাম *">
+                <input className={INPUT} value={editItem.title || ''} onChange={(e) => set('title', e.target.value)} placeholder="কন্টেন্টের শিরোনাম" />
+              </Field>
+              <Field label="ইংরেজি শিরোনাম">
+                <input className={INPUT} value={editItem.title_en || ''} onChange={(e) => set('title_en', e.target.value)} placeholder="English title" />
+              </Field>
+              <Field label="বিবরণ">
+                <textarea rows={4} className={`${INPUT} resize-none`} value={editItem.description || ''} onChange={(e) => set('description', e.target.value)} placeholder="কন্টেন্টের বিবরণ লিখুন" />
+              </Field>
+              <Field label="ইংরেজি বিবরণ">
+                <textarea rows={4} className={`${INPUT} resize-none`} value={editItem.description_en || ''} onChange={(e) => set('description_en', e.target.value)} placeholder="English description" />
+              </Field>
+              <Field label="লিংকের নাম (স্লাগ)" hint="খালি রাখলে শিরোনাম থেকে তৈরি হবে" className="sm:col-span-2">
+                <input className={INPUT} value={editItem.slug || ''} onChange={(e) => set('slug', e.target.value)} />
+              </Field>
+            </FormSection>
+
+            <FormSection title="ধরন ও তথ্য">
+              <Field label="ধরন">
+                <select className={INPUT} value={editItem.content_type || 'movie'} onChange={(e) => set('content_type', e.target.value as any)}>
+                  {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </select>
+              </Field>
+              <Field label="জনরা">
+                <select className={INPUT} value={editItem.genre_id || ''} onChange={(e) => set('genre_id', e.target.value || null)}>
+                  <option value="">বেছে নিন</option>
+                  {genres.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                </select>
+              </Field>
+              <Field label="মুক্তির বছর">
+                <input type="number" min={1900} max={2099} className={INPUT} value={editItem.release_year || ''}
+                  onChange={(e) => set('release_year', e.target.value ? +e.target.value : null)} />
+              </Field>
+              <Field label="সময়কাল (মিনিট)">
+                <input type="number" min={1} className={INPUT} value={editItem.duration_minutes || ''}
+                  onChange={(e) => set('duration_minutes', e.target.value ? +e.target.value : null)} />
+              </Field>
+              <Field label="IMDB রেটিং">
+                <input type="number" min={0} max={10} step={0.1} className={INPUT} value={editItem.imdb_rating || ''}
+                  onChange={(e) => set('imdb_rating', e.target.value ? +e.target.value : null)} />
+              </Field>
+              <Field label="বয়সের রেটিং">
+                <select className={INPUT} value={editItem.rating || ''} onChange={(e) => set('rating', e.target.value)}>
+                  <option value="">বেছে নিন</option>
+                  {RATINGS.map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
+              </Field>
+              {categories.length > 0 && (
+                <fieldset className="sm:col-span-2" disabled={!pickedCategories}>
+                  <legend className={LABEL}>ক্যাটাগরি</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {categories.map((category) => {
+                      const picked = !!pickedCategories?.includes(category.id);
+                      return (
+                        <button key={category.id} type="button" aria-pressed={picked}
+                          onClick={() => setPickedCategories((ids) => picked ? ids!.filter((id) => id !== category.id) : [...ids!, category.id])}
+                          className={`chip !px-3 !py-1.5 ${picked ? 'chip-active' : ''}`}>
+                          {category.name_bn}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2 text-sm text-surface-400">মুভি, নাটক, সিরিজের মতো ক্যাটাগরিতে ধরন অনুযায়ী এমনিতেই যোগ হয়। বাকিগুলো এখানে বেছে দিন।</p>
+                </fieldset>
+              )}
+            </FormSection>
+
+            <FormSection title="ছবি ও ভিডিও">
+              <ImageInput label="থাম্বনেইল" value={editItem.thumbnail_url || ''} onChange={(url) => set('thumbnail_url', url)} />
+              <ImageInput label="পোস্টার" value={editItem.poster_url || ''} onChange={(url) => set('poster_url', url)} />
+              <Field label="ভিডিও URL">
+                <input className={INPUT} value={editItem.video_url || ''} onChange={(e) => set('video_url', e.target.value)} placeholder="https://..." />
+              </Field>
+              <Field label="ট্রেইলার URL">
+                <input className={INPUT} value={editItem.trailer_url || ''} onChange={(e) => set('trailer_url', e.target.value)} placeholder="https://..." />
+              </Field>
+            </FormSection>
+
+            <div className="flex flex-wrap gap-x-8 gap-y-4">
+              {FLAGS.map(({ key, label }) => (
+                <div key={key} className="flex items-center gap-3">
+                  <Toggle label={label} value={!!editItem[key]} onChange={(value) => set(key, value)} />
+                  <span className="text-sm font-medium text-surface-100">{label}</span>
+                </div>
+              ))}
             </div>
 
-            {saveError && <div className="px-6 pb-4"><ErrorNote>{saveError}</ErrorNote></div>}
-            <div className="flex justify-end gap-3 px-6 py-4 border-t border-surface-800">
-              <button onClick={closeModal}
-                className="px-4 py-2 text-sm text-surface-400 hover:text-white rounded-xl hover:bg-surface-800 transition-colors">
-                বাতিল
-              </button>
-              <button onClick={handleSave} disabled={saving || !editItem.title}
-                className="flex items-center gap-2 px-5 py-2 bg-brand-500 hover:bg-brand-600 disabled:opacity-50 text-white font-semibold text-sm rounded-xl transition-colors">
-                <Save className="w-4 h-4" />
-                {saving ? 'সেভ হচ্ছে...' : 'সেভ করুন'}
-              </button>
-            </div>
+            <ErrorNote>{saveError}</ErrorNote>
           </div>
-        </div>
+        </AdminModal>
       )}
 
       {creditsFor && <CreditsManager content={creditsFor} onClose={() => setCreditsFor(null)} />}
       {episodesFor && <EpisodeManager series={episodesFor} onClose={() => setEpisodesFor(null)} />}
 
-      {/* Delete confirm */}
       {deleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="bg-surface-900 rounded-2xl border border-surface-700 p-6 w-full max-w-sm shadow-2xl">
-            <h3 className="text-center font-semibold text-white mb-2">কন্টেন্ট ডিলিট করবেন?</h3>
-            <p className="text-center text-surface-400 text-sm mb-5">এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না।</p>
-            <div className="flex gap-3">
-              <button onClick={() => setDeleteConfirm(null)}
-                className="flex-1 py-2.5 rounded-xl bg-surface-800 text-white text-sm font-medium hover:bg-surface-700 transition-colors">
-                বাতিল
-              </button>
-              <button onClick={() => handleDelete(deleteConfirm)}
-                className="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition-colors">
-                ডিলিট করুন
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog title="কন্টেন্ট ডিলিট করবেন?" text="এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না।" action="ডিলিট করুন"
+          onCancel={() => setDeleteConfirm(null)} onConfirm={() => handleDelete(deleteConfirm)} />
       )}
     </div>
+  );
+}
+
+function FormSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h4 className="mb-3 text-lg font-semibold text-surface-50">{title}</h4>
+      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+    </section>
   );
 }

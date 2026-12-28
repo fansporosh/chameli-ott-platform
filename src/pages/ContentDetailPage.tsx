@@ -276,7 +276,7 @@ export default function ContentDetailPage() {
             </button>
 
             <button type="button" onClick={toggleWatchlist} aria-pressed={inWatchlist} className="btn-secondary !px-3 sm:!px-6">
-              {inWatchlist ? <Check className="h-5 w-5 flex-shrink-0" /> : <Plus className="h-5 w-5 flex-shrink-0" />}
+              {inWatchlist ? <Check className="h-5 w-5 flex-shrink-0 text-logo" /> : <Plus className="h-5 w-5 flex-shrink-0 text-logo" />}
               {isBangla ? 'ওয়াচলিস্ট' : 'Watchlist'}
             </button>
 
@@ -287,7 +287,7 @@ export default function ContentDetailPage() {
                 aria-expanded={showShareMenu}
                 className="btn-secondary w-full !px-3 sm:!px-6"
               >
-                <Share2 className="h-5 w-5" />
+                <Share2 className="h-5 w-5 text-logo" />
                 {isBangla ? 'শেয়ার' : 'Share'}
               </button>
               {showShareMenu && (
@@ -307,7 +307,7 @@ export default function ContentDetailPage() {
                       onClick={onClick}
                       className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-surface-50 hover:bg-surface-800"
                     >
-                      <Icon className="h-5 w-5 flex-shrink-0 text-surface-300" />
+                      <Icon className="h-5 w-5 flex-shrink-0 text-logo" />
                       {label}
                     </button>
                   ))}

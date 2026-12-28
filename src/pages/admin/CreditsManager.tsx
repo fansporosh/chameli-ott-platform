@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Plus, Save, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { JOB_KEYS, JOBS } from '../../lib/artists';
+import AdminModal, { BTN_MAIN, BTN_PLAIN, ErrorNote, INPUT } from './AdminModal';
+import { IconButton } from './AdminUI';
 import type { Artist, ArtistJob, Content, Credit } from '../../types/database';
-
-const INPUT = 'w-full min-w-0 px-3 py-2 bg-surface-800 border border-surface-700 rounded-xl text-white placeholder:text-surface-500 focus:outline-none focus:border-brand-500 text-sm';
-const ICON_BUTTON = 'p-1.5 rounded-lg text-surface-400 hover:text-white hover:bg-surface-700 disabled:opacity-30 transition-colors';
 
 interface Row {
   key: number;
@@ -86,37 +85,26 @@ export default function CreditsManager({ content, onClose }: { content: Content;
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div role="dialog" aria-label="শিল্পী ও কলাকুশলী"
-        className="bg-surface-900 rounded-2xl border border-surface-700 w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl">
-        <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-surface-800">
-          <div className="min-w-0">
-            <h3 className="font-semibold text-white">শিল্পী ও কলাকুশলী</h3>
-            <p className="text-xs text-surface-400 truncate">{content.title}</p>
-          </div>
-          <button onClick={onClose} aria-label="বন্ধ করুন" className="text-surface-400 hover:text-white transition-colors">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {error && (
-          <p role="alert" className="mx-6 mt-4 px-3.5 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm">{error}</p>
-        )}
-
-        <div className="overflow-y-auto flex-1 px-6 py-5">
+    <AdminModal wide title="শিল্পী ও কলাকুশলী" subtitle={content.title} onClose={onClose} footer={<>
+      <button type="button" onClick={onClose} className={BTN_PLAIN}>বাতিল</button>
+      <button type="button" onClick={handleSave} disabled={saving || !loaded} className={BTN_MAIN}>{saving ? 'সেভ হচ্ছে...' : 'সেভ করুন'}</button>
+    </>}>
+      <div className="space-y-4">
+        <ErrorNote>{error}</ErrorNote>
+        <div>
           {!loaded ? (
-            !error && <div className="space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-12 skeleton rounded-xl" />)}</div>
+            !error && <div className="space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="h-12 skeleton" />)}</div>
           ) : (
             <>
-              <p className="mb-4 text-sm text-surface-400">
+              <p className="mb-4 text-surface-300">
                 এই ক্রমেই সাইটে দেখাবে। তালিকায় কারও নাম না থাকলে আগে{' '}
-                <Link to="/admin/artists" className="text-surface-200 underline underline-offset-4">শিল্পী পেজে</Link> যোগ করুন।
+                <Link to="/admin/artists" className="text-surface-50 underline underline-offset-4">শিল্পী পেজে</Link> যোগ করুন।
               </p>
-              {rows.length === 0 && <p className="py-8 text-center text-surface-500">এই টাইটেলে এখনো কোনো শিল্পী নেই</p>}
+              {rows.length === 0 && <p className="py-8 text-center text-surface-400">এই টাইটেলে এখনো কোনো শিল্পী নেই</p>}
               <ul className="space-y-3">
                 {rows.map((row, i) => (
-                  <li key={row.key} className="flex items-start gap-2 rounded-xl border border-surface-800 p-3">
-                    <div className="grid flex-1 min-w-0 gap-2 sm:grid-cols-2">
+                  <li key={row.key} className="flex flex-col gap-2 rounded-lg bg-surface-800/60 p-3 sm:flex-row sm:items-start">
+                    <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
                       <select aria-label="শিল্পী" className={INPUT} value={row.cast_id}
                         onChange={(e) => update(row.key, { cast_id: e.target.value })}>
                         <option value="">শিল্পী বেছে নিন</option>
@@ -135,33 +123,22 @@ export default function CreditsManager({ content, onClose }: { content: Content;
                         </>
                       )}
                     </div>
-                    <div className="flex flex-shrink-0 pt-1">
-                      <button onClick={() => move(i, -1)} disabled={i === 0} title="ওপরে নিন" className={ICON_BUTTON}><ArrowUp className="w-4 h-4" /></button>
-                      <button onClick={() => move(i, 1)} disabled={i === rows.length - 1} title="নিচে নিন" className={ICON_BUTTON}><ArrowDown className="w-4 h-4" /></button>
-                      <button onClick={() => setRows((all) => all.filter((other) => other.key !== row.key))} title="বাদ দিন"
-                        className={`${ICON_BUTTON} hover:text-red-400`}><Trash2 className="w-4 h-4" /></button>
+                    <div className="flex flex-shrink-0 justify-end">
+                      <IconButton label="ওপরে নিন" icon={ArrowUp} disabled={i === 0} onClick={() => move(i, -1)} />
+                      <IconButton label="নিচে নিন" icon={ArrowDown} disabled={i === rows.length - 1} onClick={() => move(i, 1)} />
+                      <IconButton label="বাদ দিন" icon={Trash2} danger onClick={() => setRows((all) => all.filter((other) => other.key !== row.key))} />
                     </div>
                   </li>
                 ))}
               </ul>
-              <button onClick={add}
-                className="mt-4 flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-white text-sm font-medium transition-colors">
-                <Plus className="w-4 h-4" />শিল্পী যোগ করুন
+              <button type="button" onClick={add} className={`${BTN_PLAIN} mt-4`}>
+                <Plus className="h-4 w-4 text-logo" />শিল্পী যোগ করুন
               </button>
             </>
           )}
         </div>
-
-        <div className="flex justify-end gap-3 px-6 py-4 border-t border-surface-800">
-          <button onClick={onClose}
-            className="px-4 py-2 text-sm text-surface-400 hover:text-white rounded-xl hover:bg-surface-800 transition-colors">বাতিল</button>
-          <button onClick={handleSave} disabled={saving || !loaded}
-            className="flex items-center gap-2 px-5 py-2 bg-brand-500 hover:bg-brand-600 disabled:opacity-50 text-white font-semibold text-sm rounded-xl transition-colors">
-            <Save className="w-4 h-4" />{saving ? 'সেভ হচ্ছে...' : 'সেভ করুন'}
-          </button>
-        </div>
       </div>
-    </div>
+    </AdminModal>
   );
 }
 

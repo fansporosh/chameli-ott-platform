@@ -116,7 +116,7 @@ export default function HeroSection() {
               {t('content.watchNow')}
             </Link>
             <Link to={contentPath(current)} className="btn-secondary flex-1 sm:flex-none">
-              <Info className="h-5 w-5" />
+              <Info className="h-5 w-5 text-logo" />
               {t('content.moreInfo')}
             </Link>
           </div>

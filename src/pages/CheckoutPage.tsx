@@ -164,7 +164,7 @@ export default function CheckoutPage() {
                 disabled={disabled}
                 onChange={() => setMethod(key)}
               />
-              <Icon className="h-6 w-6 flex-shrink-0 text-surface-300" />
+              <Icon className="h-6 w-6 flex-shrink-0 text-logo" />
               <span>
                 <span className="block font-semibold text-surface-50">{label}</span>
                 <span className="block text-sm text-surface-300">{note}</span>

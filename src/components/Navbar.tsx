@@ -136,7 +136,7 @@ export default function Navbar() {
                         aria-current={isActive(link.to) ? 'page' : undefined}
                         className={`${menuItemClass} ${isActive(link.to) ? '!text-surface-50' : ''}`}
                       >
-                        <Icon className="h-4 w-4" />
+                        <Icon className="h-4 w-4 text-logo" />
                         {t(link.labelKey)}
                       </Link>
                     );
@@ -149,7 +149,7 @@ export default function Navbar() {
           {/* Actions */}
           <div className="ml-auto flex flex-shrink-0 items-center gap-1 sm:gap-2">
             <button type="button" onClick={() => setSearchOpen(true)} aria-label={t('nav.search')} className={iconButtonClass}>
-              <Search className="h-5 w-5" />
+              <Search className="h-5 w-5 text-logo" />
             </button>
             <button
               type="button"
@@ -191,7 +191,7 @@ export default function Navbar() {
                     <Link to="/profile" className={menuItemClass}>{t('nav.profile')}</Link>
                     <Link to="/watchlist" className={menuItemClass}>{t('nav.watchlist')}</Link>
                     <Link to="/plans" className={menuItemClass}>
-                      <CreditCard className="h-4 w-4" />
+                      <CreditCard className="h-4 w-4 text-logo" />
                       {isBangla ? 'সাবস্ক্রিপশন' : 'Subscription'}
                     </Link>
                     <button type="button" onClick={signOut} className={`${menuItemClass} !text-brand-400`}>
@@ -228,7 +228,7 @@ export default function Navbar() {
                     isActive(link.to) ? 'bg-surface-50 text-surface-950' : 'bg-surface-900 text-surface-100'
                   }`}
                 >
-                  <Icon className="h-5 w-5 flex-shrink-0" />
+                  <Icon className={`h-5 w-5 flex-shrink-0 ${isActive(link.to) ? '' : 'text-logo'}`} />
                   {t(link.labelKey)}
                 </Link>
               );
@@ -237,7 +237,7 @@ export default function Navbar() {
           <div className="mt-6 grid gap-2 sm:grid-cols-2">
             <Link to="/plans" className="btn-primary">{plansLabel}</Link>
             <button type="button" onClick={toggleLanguage} lang={isBangla ? 'en' : 'bn'} className="btn-secondary">
-              <Languages className="h-4 w-4" />
+              <Languages className="h-4 w-4 text-logo" />
               {languageLabel}
             </button>
           </div>
@@ -251,13 +251,13 @@ export default function Navbar() {
           const active = !mobileMenuOpen && isActive(link.to);
           return (
             <Link key={link.to} to={link.to} aria-current={active ? 'page' : undefined} className={tabClass(active)}>
-              {active ? <JasmineMark className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
+              {active ? <JasmineMark className="h-5 w-5" /> : <Icon className="h-5 w-5 text-logo" />}
               {t(link.labelKey)}
             </Link>
           );
         })}
         <button type="button" onClick={() => setSearchOpen(true)} className={tabClass(false)}>
-          <Search className="h-5 w-5" />
+          <Search className="h-5 w-5 text-logo" />
           {t('nav.search')}
         </button>
         <button
@@ -266,7 +266,7 @@ export default function Navbar() {
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           className={tabClass(mobileMenuOpen)}
         >
-          {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {mobileMenuOpen ? <X className="h-5 w-5 text-logo" /> : <Menu className="h-5 w-5 text-logo" />}
           {isBangla ? 'মেনু' : 'Menu'}
         </button>
       </div>

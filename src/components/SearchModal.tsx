@@ -105,7 +105,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
           {loading ? (
             <Loader2 className="w-5 h-5 text-brand-500 animate-spin" />
           ) : (
-            <Search className="w-5 h-5 text-surface-400" />
+            <Search className="w-5 h-5 text-logo" />
           )}
           <input
             ref={inputRef}
@@ -166,7 +166,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
                     </p>
                   </div>
                   {item.is_premium && (
-                    <span className="px-2 py-1 text-xs font-medium bg-brand-500/20 text-brand-400 rounded">
+                    <span className="px-2 py-1 text-xs font-medium bg-logo/15 text-logo rounded">
                       {isBangla ? 'প্রিমিয়াম' : 'Premium'}
                     </span>
                   )}
@@ -184,7 +184,7 @@ export default function SearchModal({ open, onClose }: SearchModalProps) {
           {!query && recentSearches.length > 0 && (
             <div className="p-4">
               <h3 className="flex items-center gap-2 text-sm font-medium text-surface-400 mb-3">
-                <Clock className="w-4 h-4" />
+                <Clock className="w-4 h-4 text-logo" />
                 {isBangla ? 'সাম্প্রতিক সার্চ' : 'Recent searches'}
               </h3>
               <div className="flex flex-wrap gap-2">
